@@ -31,13 +31,13 @@
     return teile;
   }
   function lorenz() {                                                  
-    var P = [], p = [1, 1, 1], h = 0.005, i;
+    var P = [], p = [0, 1, 0], h = 0.005, i;   
     function d(q) { return [10 * (q[1] - q[0]), q[0] * (28 - q[2]) - q[1], q[0] * q[1] - 8 / 3 * q[2]]; }
     function plus(q, k, f) { return [q[0] + k[0] * f, q[1] + k[1] * f, q[2] + k[2] * f]; }
-    for (i = 0; i < 2000 + 4500; i++) {
+    for (i = 0; i < 2800 + 1000; i++) {
       var k1 = d(p), k2 = d(plus(p, k1, h / 2)), k3 = d(plus(p, k2, h / 2)), k4 = d(plus(p, k3, h));
       p = [p[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), p[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]), p[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])];
-      if (i >= 2000) P.push(p);
+      if (i >= 2800) P.push(p);
     }
     return function (t) { return P[Math.min(P.length - 1, Math.round(t * (P.length - 1)))]; };
   }
@@ -129,7 +129,8 @@
         return [-u + 2 * w * w * ch * sinh(a * u) / d, 2 * w * ch * (-w * cos(v) * cos(w * v) - sin(v) * sin(w * v)) / d, 2 * w * ch * (-w * sin(v) * cos(w * v) + cos(v) * sin(w * v)) / d];
       } },
     { id: "dini", name: "dini’s surface", gruppe: "kruemmung", u: [0, 4 * PI], v: [0.06, 2], nu: 120, nv: 26, az: -50, el: 15,
-      f: function (u, v) { return [cos(u) * sin(v), sin(u) * sin(v), cos(v) + log(tan(v / 2)) + 0.2 * u]; } },
+      f: function (u, v) { var a = 1 / sqrt(1.04), b = 0.2 / sqrt(1.04);   
+        return [a * cos(u) * sin(v), a * sin(u) * sin(v), a * (cos(v) + log(tan(v / 2))) + b * u]; } },
     { id: "pseudosphere", name: "pseudosphere", gruppe: "kruemmung", u: [-3.2, 3.2], v: [0, 2 * PI], nu: 60, nv: 56, az: -50, el: 15,
       f: function (u, v) { return [cos(v) / cosh(u), sin(v) / cosh(u), u - tanh(u)]; } },
     { id: "sievert", name: "sievert’s surface", gruppe: "kruemmung", u: [-PI / 2 + 0.002, PI / 2 - 0.002], v: [0.05, PI - 0.05], nu: 80, nv: 60, az: -60, el: 25,
@@ -149,8 +150,11 @@
       F: function (x, y, z) { var mu = 1.3, m2 = mu * mu, la = (3 * m2 - 1) / (3 - m2), s = Math.SQRT2, k = x * x + y * y + z * z - m2; return k * k - la * (1 - z - s * x) * (1 - z + s * x) * (1 + z + s * y) * (1 + z - s * y); } }
     , { id: "cayley", name: "cayley’s nodal cubic", gruppe: "algebraisch", typ: "implizit", box: 3, res: 56, az: -58, el: 24,
       F: function (x, y, z) { return x * x + y * y - x * x * z + y * y * z + z * z - 1; } }
-    , { id: "togliatti", name: "togliatti quintic", gruppe: "algebraisch", typ: "implizit", box: 6, res: 54, az: -58, el: 30,
-      F: function (x, y, z) { var k = sqrt(5 - sqrt(5)), q = 4 * (x * x + y * y - z * z) + (1 + 3 * sqrt(5)), x2 = x * x, y2 = y * y; return 64 * (x - 1) * (x2 * x2 - 4 * x2 * x - 10 * x2 * y2 - 4 * x2 + 16 * x - 20 * x * y2 + 5 * y2 * y2 + 16 - 20 * y2) - 5 * k * (2 * z - k) * q * q; } }
+    , { id: "togliatti", name: "togliatti quintic", gruppe: "algebraisch", typ: "implizit", box: 1.3, res: 64, az: -58, el: 30,
+      F: function (x, y, w) {   
+        var s = sqrt(5), a = -5 / 32, b = -(5 - s) / 20, d = -(1 + s), x2 = x * x, y2 = y * y, w2 = w * w;
+        var P = (x2 * x2 * x - 5 * x2 * x2 * w - 10 * x2 * x * y2 - 10 * x2 * y2 * w + 20 * x2 * w2 * w + 5 * x * y2 * y2 - 5 * y2 * y2 * w + 20 * y2 * w2 * w - 16 * w2 * w2 * w) / 16, Q = x2 + y2 + b + w + d * w2;
+        return P - a * Q * Q; } }
     , { id: "endrass", name: "endraß octic", gruppe: "algebraisch", typ: "implizit", box: 4.2, res: 72, az: -58, el: 32,
       F: function (x, y, z) { var s = Math.SQRT2, r2 = x * x + y * y, z2 = z * z, k = -4 * (1 + s) * r2 * r2 + (8 * (2 + s) * z2 + 2 * (2 + 7 * s)) * r2 - 16 * z2 * z2 + 8 * (1 - 2 * s) * z2 - (1 + 12 * s); return 64 * (x * x - 1) * (y * y - 1) * ((x + y) * (x + y) - 2) * ((x - y) * (x - y) - 2) - k * k; } }
     , { id: "fresnel", name: "fresnel wave surface", gruppe: "algebraisch", typ: "implizit", box: 1.7, kugel: 9, res: 56, az: 40, el: 30,
@@ -173,6 +177,49 @@
       f: function (t, p) { var x = sin(t) * cos(p), y = sin(t) * sin(p), z = cos(t), r = Math.abs(x * y * z) * 5; return [r * x, r * y, r * z]; } }
     , { id: "shell", name: "seashell", gruppe: "natur", u: [0, 6 * PI], v: [0, 2 * PI], nu: 150, nv: 24, az: -40, el: 15, f: function (u, v) { var e = exp(u / (6 * PI)), c = cos(v / 2) * cos(v / 2); return [2 * (1 - e) * cos(u) * c, 2 * (-1 + e) * sin(u) * c, 1 - exp(u / (3 * PI)) - sin(v) + e * sin(v)]; } }
     , { id: "super", name: "supershape", gruppe: "natur", u: [-PI, PI], v: [-PI / 2, PI / 2], nu: 120, nv: 60, az: -60, el: 30, f: function (t, p) { var r1 = gielis(t, 7, 0.2, 1.7, 1.7), r2 = gielis(p, 7, 0.2, 1.7, 1.7); return [r1 * cos(t) * r2 * cos(p), r1 * sin(t) * r2 * cos(p), r2 * sin(p)]; } }
-    , { id: "superellipsoid", name: "superellipsoid", gruppe: "natur", u: [-PI / 2, PI / 2], v: [-PI, PI], nu: 48, nv: 96, az: -60, el: 28, f: function (a, b) { var e = 2.6; return [hoch(cos(a), e) * hoch(cos(b), e), hoch(cos(a), e) * hoch(sin(b), e), hoch(sin(a), e)]; } }
+    , { id: "superellipsoid", name: "superellipsoid", gruppe: "natur", u: [-PI / 2, PI / 2], v: [-PI, PI], nu: 48, nv: 96, az: -60, el: 28, f: function (a, b) { var e = 3; return [hoch(cos(a), e) * hoch(cos(b), e), hoch(cos(a), e) * hoch(sin(b), e), hoch(sin(a), e)]; } }
   ];
+})();
+(function () {   
+  var K = window.KANDIDATEN;
+  K.push({ id: "sarti_dodecic", name: "sarti’s dodecic", gruppe: "algebraisch", typ: "implizit", box: 4.0, res: 96, az: -58, el: 26,
+    F: (function () {
+      function mono(e) { var seen = {}, L = [], a, b, c, d, p, k;
+        for (a = 0; a < 4; a++) for (b = 0; b < 4; b++) for (c = 0; c < 4; c++) for (d = 0; d < 4; d++) {
+          if (a === b || a === c || a === d || b === c || b === d || c === d) continue;
+          p = [0, 0, 0, 0]; p[a] = e[0]; p[b] = e[1]; p[c] = e[2]; p[d] = e[3]; k = p.join(','); if (!seen[k]) { seen[k] = 1; L.push(p); } }
+        return L; }
+      var T = [[2, mono([5, 1, 0, 0])], [-6, mono([4, 2, 0, 0])], [-12, mono([4, 1, 1, 0])], [14, mono([3, 3, 0, 0])], [9, mono([3, 2, 1, 0])],
+        [348, mono([3, 1, 1, 1])], [30, mono([2, 2, 2, 0])], [-270, mono([2, 2, 1, 1])]], W5 = 33 * Math.sqrt(5);
+      return function (x, y, z) {
+        var Y = [x * x, y * y, z * z, 1], P = [], i, e, j, L, m, s, fs = 0;
+        for (i = 0; i < 4; i++) { P[i] = [1]; for (e = 1; e <= 5; e++) P[i][e] = P[i][e - 1] * Y[i]; }
+        for (i = 0; i < T.length; i++) { L = T[i][1]; s = 0; for (j = 0; j < L.length; j++) { m = L[j]; s += P[0][m[0]] * P[1][m[1]] * P[2][m[2]] * P[3][m[3]]; } fs += T[i][0] * s; }
+        var y0 = Y[0], y1 = Y[1], y2 = Y[2], y3 = Y[3];
+        var fa = y0 * y0 * y0 * (y1 * y1 * y2 - y1 * y2 * y2 + y2 * y2 * y3 - y2 * y3 * y3 + y3 * y3 * y1 - y3 * y1 * y1)
+          - y1 * y1 * y1 * (y2 * y2 * y3 - y2 * y3 * y3 + y3 * y3 * y0 - y3 * y0 * y0 + y0 * y0 * y2 - y0 * y2 * y2)
+          + y2 * y2 * y2 * (y0 * y0 * y1 - y0 * y1 * y1 + y1 * y1 * y3 - y1 * y3 * y3 + y3 * y3 * y0 - y3 * y0 * y0)
+          - y3 * y3 * y3 * (y0 * y0 * y1 - y0 * y1 * y1 + y1 * y1 * y2 - y1 * y2 * y2 + y2 * y2 * y0 - y2 * y0 * y0);
+        var Q = y0 + y1 + y2 + y3, Q3 = Q * Q * Q;
+        return fs + W5 * fa - (22 / 243) * Q3 * Q3;
+      };
+    })() });
+  K.push({ id: "boy_closed_bednorz", name: "boy’s surface", gruppe: "topologie", u: [0, 3.141592653589793], v: [-1.5707963267948966, 1.5707963267948966], nu: 120, nv: 120, az: -58, el: 26,
+    f: function (u, v) { var n = 3, om = 2, xi = 1, eta = 1, al = 1, be = 0.25, ka = (n - 1) / (2 * n), ga = 2 * Math.sqrt(al * be); var c = Math.cos(v), h = om * Math.sin(v) / (c * c * c); var x = Math.sin((n - 1) * u) - h * Math.sin(u), y = Math.cos((n - 1) * u) + h * Math.cos(u), z = h * Math.sin(n * u); var d = xi + eta * (x * x + y * y), s = Math.pow(d, -ka), x1 = x * s, y1 = y * s, z1 = z / d; var r2 = x1 * x1 + y1 * y1, e = Math.exp(ga * z1), q = al + be * r2; return [x1 * e / q, y1 * e / q, (al - be * r2) / q * e / ga - (al - be) / (al + be) / ga]; } });
+  K.push({ id: "klein_bottle_dumbbell", name: "klein bottle, classic", gruppe: "topologie", u: [0, 3.141592653589793], v: [0, 6.283185307179586], nu: 160, nv: 48, az: -58, el: 26,
+    f: function (u, v) { var s = Math.sin(u), c = Math.cos(u); var ax = 5 * s, ay = 2 * s * s * c, dx = 5 * c, dy = 4 * s * c * c - 2 * s * s * s, l = Math.sqrt(dx * dx + dy * dy); var r = 0.5 - (2 * u - Math.PI) * Math.sqrt(Math.max(0, 2 * u * (2 * Math.PI - 2 * u))) / 30; return [ax - r * Math.cos(v) * dy / l, ay + r * Math.cos(v) * dx / l, r * Math.sin(v)]; } });
+  K.push({ id: "trinoid", name: "jorge\u2013meeks trinoid", gruppe: "minimal", u: [0.02, 3.121592653589793], v: [0, 6.283185307179586], nu: 60, nv: 120, az: -55, el: 35,
+    f: function (u, v) {
+  var r = Math.tan(u / 2), x = r * Math.cos(v), y = r * Math.sin(v), eps = 0.13, j, a, dx, dy, d;
+  for (j = 0; j < 3; j++) { a = 2 * Math.PI * j / 3; dx = x - Math.cos(a); dy = y - Math.sin(a); d = Math.sqrt(dx * dx + dy * dy);
+    if (d < eps) { if (d < 1e-12) { dx = 1e-12; dy = 0; d = 1e-12; } x = Math.cos(a) + dx * eps / d; y = Math.sin(a) + dy * eps / d; } }
+  var qr = x * x - y * y + x + 1, qi = 2 * x * y + y, q2 = qr * qr + qi * qi;
+  var cr = x * x * x - 3 * x * y * y - 1, ci = 3 * x * x * y - y * y * y, c2 = cr * cr + ci * ci;
+  var s3 = Math.sqrt(3) / 2;
+  var X = (x * qr + y * qi) / (3 * q2) + (2 / 9) * (0.5 * Math.log(q2) - Math.log((x - 1) * (x - 1) + y * y));
+  var wr = x * x - y * y + x, wi = 2 * x * y + y;
+  var Y = (wi * cr - wr * ci) / (3 * c2) + (Math.sqrt(3) / 9) * (Math.log((x + 0.5) * (x + 0.5) + (y - s3) * (y - s3)) - Math.log((x + 0.5) * (x + 0.5) + (y + s3) * (y + s3)));
+  var Z = -2 * cr / (3 * c2);
+  return [X, Y, Z];
+} });
 })();

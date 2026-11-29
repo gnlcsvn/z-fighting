@@ -181,7 +181,7 @@
     var zeile = el("div", "", "zeile"), kop = el("button"), zur = el("button", "reset");
     kop.type = "button"; zur.type = "button";
     kop.addEventListener("click", function () { alle.kopie = !alle.kopie; neu(); });
-    zur.addEventListener("click", function () { for (var k in START) alle[k] = START[k]; werke.forEach(function (w) { w.heim(); }); neu(); });   // auch der Blick geht auf die Standardansicht
+    zur.addEventListener("click", function () { for (var k in START) alle[k] = START[k]; var kp = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[fig.getAttribute("data-form")]; if (kp != null) alle.kipp = kp; werke.forEach(function (w) { w.heim(); }); neu(); });   // auch der Blick geht auf die Standardansicht
     teile.push(function () { kop.textContent = alle.kopie ? "copy on" : "copy off"; kop.setAttribute("aria-pressed", alle.kopie ? "true" : "false"); });
     zeile.appendChild(kop); zeile.appendChild(zur); box.appendChild(zeile);
     bereich.appendChild(box); fig.appendChild(bereich);
@@ -419,7 +419,11 @@
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { st.sichtbar = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(cv);
 
     if (window.ResizeObserver) new ResizeObserver(groesse).observe(cv);          // die Buehne passt sich dem Fenster an
-    werke.push({ bild: bild, groesse: groesse, modus: modus, heim: function () { st.az = AZ0; st.el = EL0; st.auto = st.modus !== "rahmen"; }, schritt: function () { if (st.auto && st.sichtbar) { st.az += 0.006; bild(); } } });
+    werke.push({ name: name,                                            // name, blick, setze: fuer das Abgleich-Werkzeug (zfighting/quellen/baue_abbildungen.py)
+      blick: function () { return [st.az * 180 / PI, st.el * 180 / PI]; },
+      setze: function (az, el, merken) { if (merken) { AZ0 = az * PI / 180; EL0 = el * PI / 180; } st.az = az * PI / 180; st.el = el * PI / 180; st.auto = false; bild(); },
+      dreht: function (an) { if (an == null) return st.auto; st.auto = !!an; },
+      bild: bild, groesse: groesse, modus: modus, heim: function () { st.az = AZ0; st.el = EL0; st.auto = st.modus !== "rahmen"; }, schritt: function () { if (st.auto && st.sichtbar) { st.az += 0.006; bild(); } } });
     groesse();
   }
 
@@ -437,15 +441,20 @@
   window.addEventListener("resize", function () { werke.forEach(function (w) { w.groesse(); }); messeAlle(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(messeAlle);
 
+  window.ZFWERKE = werke;
   // ---------------------------------------------------------------- ein Werk zur Zeit, Wechsel mit Pfeilen, Adresse #name
   var blaetter = [];
   for (i = 0; i < figs.length; i++) {
     var art = figs[i].closest("article"), kopf = figs[i].querySelector("figcaption > span");
     if (art && kopf) blaetter.push({ art: art, name: figs[i].getAttribute("data-form"), titel: kopf.textContent, kopf: kopf });
   }
+  var zuletztWerk = -1;
   function zeige(k, fokus) {
     k = (k + blaetter.length) % blaetter.length;
     blaetter.forEach(function (b, j) { b.art.hidden = j !== k; });
+    var kp = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[blaetter[k].name];   // seit 2026-11-29: jedes Werk bringt sein copy rotated mit, der Regler bleibt offen
+    if (kp != null && zuletztWerk !== k) { alle.kipp = kp; felder.forEach(function (f) { f(); }); }
+    zuletztWerk = k;
     werke.forEach(function (w) { w.groesse(); }); messeAlle();
     if (fokus) { var kn = blaetter[k].art.querySelectorAll(".wahl button")[fokus > 0 ? 1 : 0]; if (kn) kn.focus(); }
     try { if (location.hash !== "#" + blaetter[k].name) history.replaceState(null, "", "#" + blaetter[k].name); } catch (e) {}

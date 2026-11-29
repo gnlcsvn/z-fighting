@@ -202,3 +202,22 @@ header .titel, header nav a { white-space: nowrap; }
 .stand .marke { margin-right: 0.6em; border-color: var(--leise); }
 .stand .marke.da { background: var(--leise); }
 .quelle p.stand { margin-bottom: 0; }
+/* Seit 2026-11-27 steht je Werk nur noch der Nachweis (bis drei Zeilen), der Hinweis zur Formel und der Stand: enger setzen. */
+.unten .quelle p { margin: 0 0 0.5rem; }
+
+/* ---------------------------------------------------------------- das Papier (seit 2026-11-29, Entwurf): hinter der Quellenzeile steht "show paper".
+   Ein Blatt kommt von unten hoch, nicht bis ganz oben, mit Schatten; es zeigt nur die Seiten der Publikation und scrollt in sich (papier.js). */
+.quelle .zeig { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--leise); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; white-space: nowrap; }
+.quelle .zeig:hover { color: var(--tinte); }
+.papier { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0 auto; width: min(100% - 16px, 44rem); height: 78%; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid color-mix(in srgb, var(--knopf) 22%, transparent); border-bottom: 0; border-radius: 6px 6px 0 0;
+  box-shadow: 0 -6px 28px rgba(20, 20, 24, 0.10), 0 -1px 3px rgba(20, 20, 24, 0.05); transform: translateY(104%); visibility: hidden;
+  transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.34s; }
+.papier.offen { transform: none; visibility: visible; transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.papier.zieht { transition: none; }
+.papier .griff { flex: none; position: relative; width: 100%; height: 26px; background: none; border: 0; cursor: grab; touch-action: none; }
+.papier .griff i { position: absolute; left: 50%; top: 50%; width: 40px; height: 4px; margin: -2px 0 0 -20px; border-radius: 2px; background: color-mix(in srgb, var(--knopf) 35%, transparent); }
+.papier .inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 1.5rem; }
+.papier .inhalt figure { margin: 0 0 8px; }
+.papier .inhalt img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) { .papier, .papier.offen { transition: none; } }
