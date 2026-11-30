@@ -477,6 +477,9 @@
     });
     window.addEventListener("hashchange", ausAdresse);
     ausAdresse();
+  } else if (blaetter.length === 1) {                                // ein einzelnes Werk (About-Seite): sein copy rotated, ohne Adresse
+    var kp1 = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[blaetter[0].name];
+    if (kp1 != null) { alle.kipp = kp1; neu(); }
   }
 
   // Langsame Drehung in einzelnen Schritten (rund acht Bilder pro Sekunde). Pausiert beim Ziehen und ausserhalb des Sichtfelds.

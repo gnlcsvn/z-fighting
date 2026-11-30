@@ -7,6 +7,9 @@
 (function () {
   "use strict";
   var K = window.KANDIDATEN || [], A = window.AUSWAHL || { ids: [], sicht: {} }, nach = {}, main = document.querySelector("main");
+  var platz = {};                                                     // About-Seite: nur einzelne Werke, je an <div data-werk="id">
+  document.querySelectorAll("[data-werk]").forEach(function (z) { platz[z.getAttribute("data-werk")] = z; });
+  var nurPlatz = Object.keys(platz).length > 0;
   var TEXTE = {   // seit 2026-11-29: je Werk die eine Publikation, die Abbildung und Formel druckt (zfighting/serie/serie.json)
     klein: ["G. Franzoni, The Klein bottle in its classical shape, 2009, fig. 1 and eq. 1."],
     eversion: ["A. Bednorz, W. Bednorz, Analytic sphere eversion using ruled surfaces, 2019, fig. 1 and eq. 1."],
@@ -52,6 +55,7 @@
     stand.appendChild(el("i", null, da ? "marke da" : "marke"));
     stand.appendChild(document.createTextNode(da ? "plotted" : "not plotted yet"));
     q.appendChild(stand);
-    art.appendChild(q); main.appendChild(art);
+    art.appendChild(q);
+    if (!nurPlatz) main.appendChild(art); else if (platz[id]) platz[id].appendChild(art);
   });
 })();

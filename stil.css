@@ -142,16 +142,18 @@ header nav a[aria-current="page"], header .titel { color: var(--tinte); }
 /* Textseiten (about) duerfen scrollen */
 html.frei { height: auto; overflow: auto; }
 html.frei body { height: auto; min-height: 100dvh; }
+html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter sein als der Text */
 .seite { padding: 2.5rem 0 4rem; }
-.seite p, .seite h2 { max-width: 46ch; margin: 0 0 1.1rem; }
+/* klassischer Blogbeitrag: Text in einer mittigen Spalte, Bilder duerfen breiter sein und stehen ebenfalls mittig */
+.seite p, .seite h2 { max-width: 40rem; margin: 0 auto 1.1rem; }
 .seite h2 { font: inherit; color: var(--leise); margin-top: 2.5rem; }
 /* Bilder und Videos als Unterbrechung in voller Breite der Spalte, am Telefon bis an den Rand */
-.seite figure { margin: 2.2rem 0; }
+.seite figure { max-width: 52rem; margin: 2.2rem auto; }
 .seite figure img, .seite figure video { display: block; width: 100%; height: auto; }
 .seite figcaption { display: block; padding-top: 0.5rem; color: var(--leise); }
-.seite figure img, .seite figure video { max-height: 88dvh; width: auto; max-width: 100%; }   /* Hochformate nie hoeher als der Schirm */
-.seite .reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.6rem; margin: 2.2rem 0; align-items: start; }
-.seite .reihe figure { margin: 0; }
+.seite figure img, .seite figure video { max-height: 88dvh; width: auto; max-width: 100%; margin-inline: auto; }   /* Hochformate nie hoeher als der Schirm */
+.seite .reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.6rem; max-width: 52rem; margin: 2.2rem auto; align-items: start; }
+.seite .reihe figure { margin: 0; max-width: none; }
 .seite .reihe figure img, .seite .reihe figure video { width: 100%; max-height: none; }
 @media (max-width: 640px) {
   .seite figure, .seite .reihe { margin-inline: -1.25rem; } .seite .reihe figure { margin-inline: 0; }
@@ -164,7 +166,6 @@ html.frei body { height: auto; min-height: 100dvh; }
 header { gap: 0.6rem; }
 header .titel, header nav { flex: 1 1 0; }
 header nav { justify-content: flex-end; }
-header .wip { color: var(--leise); white-space: nowrap; font-size: 0.85em; align-self: center; }
 
 /* ---------------------------------------------------------------- Bildzeile fest in zwei Zeilen (seit 2026-11-24)
    Oben Pfeile und Name, darunter die Knoepfe. So verschiebt ein langer Name nichts; passt er nicht, wird er gekuerzt. */
@@ -192,7 +193,7 @@ figcaption { flex-wrap: wrap; }
 @media (orientation: landscape) and (max-height: 520px) { .unten { height: auto; min-height: 0; } .lese { grid-column: 1 / 3; } }
 /* sehr schmale Schirme: die Kopfzeile bleibt einzeilig */
 header .titel, header nav a { white-space: nowrap; }
-@media (max-width: 359px) { header nav { gap: 0.7rem; } header .wip { font-size: 0.75em; } }
+@media (max-width: 359px) { header nav { gap: 0.7rem; } }
 
 /* Nummer in der Serie und Quadrat rechts neben dem Namen (seit 2026-11-24): gefuellt = dieses Blatt ist geplottet.
    Das Quadrat steht auf der Grundlinie und ist so hoch wie die Ziffern (--ziffer, von zf.js in ganzen Pixeln gemessen). */
@@ -221,3 +222,25 @@ header .titel, header nav a { white-space: nowrap; }
 .papier .inhalt figure { margin: 0 0 8px; }
 .papier .inhalt img { display: block; width: 100%; height: auto; }
 @media (prefers-reduced-motion: reduce) { .papier, .papier.offen { transition: none; } }
+
+/* About: zwei Plakate an derselben Wand (plakate.js, Szene aus Blender) */
+.seite .plakate .buehne { position: relative; aspect-ratio: 16 / 9; background: var(--papier); touch-action: pan-y; outline-offset: 3px; }
+.seite .plakate .buehne video, .seite .plakate .buehne img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; image-rendering: pixelated; user-select: none; -webkit-user-select: none; }
+.seite .plakate .buehne:has(img:not([hidden])) { cursor: grab; }
+.seite .plakate .buehne.zieht { cursor: grabbing; }
+.seite .plakate .zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding-top: 0.9rem; }
+@media (max-width: 640px) { .seite .plakate .zeile { padding-inline: 1.25rem; } }
+
+/* About: ein Werk der Hauptseite im Text (werke.js baut es in <div class="beispiel" data-werk="id">) */
+.seite .beispiel { max-width: 40rem; margin: 2.2rem auto; }
+.seite .beispiel article, .seite .beispiel .werk { display: block; margin: 0; }
+.seite .beispiel .buehne { width: 100%; aspect-ratio: 1; height: auto; }
+.seite .beispiel .unten { height: auto; overflow: visible; }
+.seite .beispiel .quelle { display: none; }
+.seite .beispiel figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; padding-top: 0.7rem; color: var(--tinte); }
+.seite .beispiel figcaption .nr { color: var(--leise); }
+.seite .beispiel .schalter { flex-basis: 100%; margin-left: 0; justify-content: space-between; }
+@media (max-width: 640px) { .seite .beispiel { margin-inline: 0; } .seite .beispiel figcaption { padding-inline: 0; } }
+/* Zwei Bildzeilen direkt untereinander bilden ein Raster (2 x 2) */
+.seite .reihe:has(+ .reihe) { margin-bottom: 0.6rem; }
+.seite .reihe + .reihe { margin-top: 0.6rem; }
