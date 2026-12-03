@@ -1,7 +1,6 @@
 /* Zwei Plakate an derselben Wand: Abspieler fuer die in Blender gerenderte Szene (plakate_blender/szene.py).
    Akt 1 "one after the other" (echte Welt), Akt 2 "at the same time" (virtuelle Welt), danach die Nahansicht:
-   41 Bilder auf einem Bogen um die Plakate, Ziehen schaut von der Seite. Das Z-Fighting ist echt, aus dem Tiefenpuffer
-   der Grafikkarte beim Rendern. Das letzte Bild von Akt 2 ist Nahbild 33, der Wechsel ist nahtlos.
+   41 Bilder auf einem Bogen um die Plakate, Ziehen schaut von der Seite. Das Z-Fighting ist nach der Regel der Website gerechnet (szene.py, maske). Das letzte Bild von Akt 2 ist Nahbild 33, der Wechsel ist nahtlos.
    Baut sich in jedes <figure class="plakate">. Dateien in plakate/. */
 (function () {
   "use strict";
@@ -11,6 +10,12 @@
     var buehne = document.createElement("div"); buehne.className = "buehne";
     var vid = document.createElement("video");
     vid.muted = true; vid.playsInline = true; vid.setAttribute("playsinline", ""); vid.preload = "auto";
+    // Seit 2026-12-03 (Ladezeit): die sparsame AV1-Fassung, wo der Browser sie abspielen kann, sonst H.264. Akt 1 wird gleich beim
+    // Laden der Seite geholt (die Szene steht weit oben), Akt 2, sobald Akt 1 laeuft: beim Hinscrollen ist nichts mehr zu warten.
+    var av1 = false; try { av1 = vid.canPlayType('video/mp4; codecs="av01.0.08M.08"') !== ""; } catch (e) {}
+    function datei(akt) { return PFAD + akt + (av1 ? ".av1.mp4" : ".mp4"); }
+    var vor = {};                                                         // vorab geholte Akte
+    function hole(akt) { if (vor[akt]) return; var v = document.createElement("video"); v.muted = true; v.preload = "auto"; v.src = datei(akt); v.load(); vor[akt] = v; }
     var bild = document.createElement("img"); bild.alt = "The two posters up close, fighting for the same place."; bild.hidden = true; bild.draggable = false;
     buehne.append(vid, bild);
     var zeile = document.createElement("div"); zeile.className = "zeile";
@@ -35,8 +40,10 @@
     }
     function spiele(akt) {
       st.akt = akt; st.nah = false; bild.hidden = true; vid.hidden = false;
-      vid.src = PFAD + akt + ".mp4"; vid.currentTime = 0;
+      if (vid.getAttribute("data-akt") !== akt) { vid.src = datei(akt); vid.setAttribute("data-akt", akt); }
+      vid.currentTime = 0;
       var p = vid.play(); if (p && p.catch) p.catch(function () {});
+      if (akt === "akt1") hole("akt2");
       if (akt === "akt2") lade();
       markiere();
     }
@@ -73,6 +80,7 @@
       if (es[0].isIntersecting && !st.gestartet) { st.gestartet = true; spiele("akt1"); }
     }, { threshold: 0.5 }).observe(buehne);
     else spiele("akt1");
+    vid.src = datei("akt1"); vid.setAttribute("data-akt", "akt1");       // gleich holen, gespielt wird erst in Sichtweite
     vid.poster = PFAD + "nah/" + ("000" + (START + 1)).slice(-4) + ".webp";
     markiere();
   }

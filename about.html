@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>z-fighting, about</title>
 <meta name="description" content="Z-fighting: pen plotter drawings made from a rendering error of 3D graphics.">
-<link rel="stylesheet" href="stil.css?v=202612032100">
+<link rel="stylesheet" href="stil.css?v=202612032110">
 </head>
 <body>
 
@@ -22,25 +22,26 @@
   <p>Imagine there are two people who want to put up a poster at the exact same location on the exact same wall at the exact same time. In real life, that is impossible, since one person would first need to put up their poster; only then could the second person technically put up theirs in the exact same spot. But it's not quite the exact same spot. It is technically on top of the other poster. So if we were very specific, it is at a location that is slightly in front of the other poster. Now imagine a world where the two people could actually put up their posters at the exact same time. Both posters would somehow merge with each other; they would be at the same location at the same time, kinda... But which one would you actually see if you stood in front of the wall? Well, that's exactly the problem the renderer in computer graphics has. It now has to decide which poster is on top. And this decision, this conflict that is impossible to resolve, is called z-fighting. The two posters are quite literally fighting for the z-coordinate that is on top of the other.</p>
   <figure class="plakate"></figure>
   <p>Back in university, I had this image in my head of 2-dimensional planes fighting for the z-coordinate in a three-dimensional space. The image in my head resulted in this video:</p>
-  <figure><video src="medien/studium_zfighting.mp4" poster="medien/studium_zfighting_vorschau.jpg" controls playsinline preload="metadata"></video></figure>
+  <figure><video poster="medien/studium_zfighting_vorschau.jpg" controls playsinline preload="none" width="960" height="540"><source src="medien/studium_zfighting.mp4" type="video/mp4"></video></figure>
   <p>10 years later, I am revisiting the idea as part of this project. z-fighting is something purely digital. It does not exist in the real world. It does not exist on paper. That's why I wanted to make it visible, digitally and physically.</p>
   <p>This series uses famous and not-so-famous mathematical shapes to illustrate z-fighting by overlaying two 3-dimensional shapes exactly on top of each other. This results in z-fighting, which you can actually watch live here on the website. Now, to make things a bit more visually appealing, I added some controls to manipulate how the second object sits on top of the first one, like slightly rotating it, lifting it, etc. You can play around with the controls on this website to see what happens:</p>
   <div class="beispiel" data-werk="helicoid"></div>
   <p>To explore all the different shapes, go to the <a href="./">main page</a>.</p>
   <p>To bring the result back into the physical world, I convert it into a 2D projection of lines that a pen plotter is able to draw: blue horizontal lines where the original wins, red vertical lines where the copy wins. The result is 15 unique pen plots that take a more than 10-year-old random stupid idea and turn it into something I cherish today.</p>
-  <figure><video src="medien/helix_zeitraffer.mp4" autoplay muted loop playsinline preload="metadata"></video></figure>
-  <div class="reihe"><figure style="flex: 1.3333"><img src="medien/arbeitsplatz_laptop_plotter.jpg" alt="" loading="lazy"></figure><figure style="flex: 0.7500"><img src="medien/stift_im_halter.jpg" alt="" loading="lazy"></figure></div>
-  <div class="reihe"><figure style="flex: 1.3333"><img src="medien/stift_rot_nah.jpg" alt="" loading="lazy"></figure><figure style="flex: 1.3333"><img src="medien/stift_schatten.jpg" alt="" loading="lazy"></figure></div>
-  <div class="reihe"><figure style="flex: 1.0000"><img src="medien/blatt08_helicoid.jpg" alt="" loading="lazy"></figure><figure style="flex: 0.7500"><img src="medien/blatt08_helicoid_nah.jpg" alt="" loading="lazy"></figure></div>
+  <figure><video poster="medien/helix_zeitraffer_vorschau.jpg" muted loop data-auto playsinline preload="none" width="1920" height="1080"><source src="medien/helix_zeitraffer.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'><source src="medien/helix_zeitraffer.mp4" type="video/mp4"></video></figure>
+  <div class="reihe"><figure style="flex: 1.3333"><img src="medien/arbeitsplatz_laptop_plotter_2000.webp" srcset="medien/arbeitsplatz_laptop_plotter_1000.webp 1000w, medien/arbeitsplatz_laptop_plotter_2000.webp 2000w" sizes="(min-width: 52rem) 532px, 64vw" width="2000" height="1500" alt="" loading="lazy" decoding="async"></figure><figure style="flex: 0.7500"><img src="medien/stift_im_halter_2000.webp" srcset="medien/stift_im_halter_1000.webp 750w, medien/stift_im_halter_2000.webp 1500w" sizes="(min-width: 52rem) 300px, 36vw" width="1500" height="2000" alt="" loading="lazy" decoding="async"></figure></div>
+  <div class="reihe"><figure style="flex: 1.3333"><img src="medien/stift_rot_nah_2000.webp" srcset="medien/stift_rot_nah_1000.webp 1000w, medien/stift_rot_nah_2000.webp 2000w" sizes="(min-width: 52rem) 416px, 50vw" width="2000" height="1500" alt="" loading="lazy" decoding="async"></figure><figure style="flex: 1.3333"><img src="medien/stift_schatten_2000.webp" srcset="medien/stift_schatten_1000.webp 1000w, medien/stift_schatten_2000.webp 2000w" sizes="(min-width: 52rem) 416px, 50vw" width="2000" height="1500" alt="" loading="lazy" decoding="async"></figure></div>
+  <div class="reihe"><figure style="flex: 1.0000"><img src="medien/blatt08_helicoid_2000.webp" srcset="medien/blatt08_helicoid_1000.webp 1000w, medien/blatt08_helicoid_2000.webp 2000w" sizes="(min-width: 52rem) 475px, 57vw" width="2000" height="2000" alt="" loading="lazy" decoding="async"></figure><figure style="flex: 0.7500"><img src="medien/blatt08_helicoid_nah_2000.webp" srcset="medien/blatt08_helicoid_nah_1000.webp 750w, medien/blatt08_helicoid_nah_2000.webp 1500w" sizes="(min-width: 52rem) 357px, 43vw" width="1500" height="2000" alt="" loading="lazy" decoding="async"></figure></div>
   <p class="leise">Gian-Luca Savino</p>
 </div>
 </main>
-<script src="plakate.js?v=202612032100"></script>
-<script src="flaechen.js?v=202612032100"></script>
-<script src="netze.js?v=202612032100"></script>
-<script src="auswahl.js?v=202612032100"></script>
-<script src="werke.js?v=202612032100"></script>
-<script src="zf.js?v=202612032100"></script>
-<script src="beispiel.js?v=202612032100"></script>
+<script src="medien.js?v=202612032110"></script>
+<script src="plakate.js?v=202612032110"></script>
+<script src="flaechen.js?v=202612032110"></script>
+<script src="netze.js?v=202612032110"></script>
+<script src="auswahl.js?v=202612032110"></script>
+<script src="werke.js?v=202612032110"></script>
+<script src="zf.js?v=202612032110"></script>
+<script src="beispiel.js?v=202612032110"></script>
 </body>
 </html>
