@@ -152,8 +152,8 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 .seite figure img, .seite figure video { display: block; width: 100%; height: auto; }
 .seite figcaption { display: block; padding-top: 0.5rem; color: var(--leise); }
 .seite figure img, .seite figure video { max-height: 88dvh; width: auto; max-width: 100%; margin-inline: auto; }   /* Hochformate nie hoeher als der Schirm */
-.seite .reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.6rem; max-width: 52rem; margin: 2.2rem auto; align-items: start; }
-.seite .reihe figure { margin: 0; max-width: none; }
+.seite .reihe { display: flex; gap: 0.6rem; max-width: 52rem; margin: 2.2rem auto; align-items: flex-start; }   /* je figure flex = Breite / Hoehe (baue_artefakt.py): alle Bilder einer Reihe gleich hoch */
+.seite .reihe figure { margin: 0; max-width: none; min-width: 0; flex-basis: 0; }
 .seite .reihe figure img, .seite .reihe figure video { width: 100%; max-height: none; }
 @media (max-width: 640px) {
   .seite figure, .seite .reihe { margin-inline: -1.25rem; } .seite .reihe figure { margin-inline: 0; }

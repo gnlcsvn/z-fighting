@@ -2,7 +2,7 @@
 
 **[z-fighting.gianlucasavino.com](https://z-fighting.gianlucasavino.com/)**
 
-![A test plot on the pen plotter](medien/testplot_auf_dem_plotter_34.jpg)
+![Sheet 08/15, the helicoid, drawn by the pen plotter](medien/blatt08_helicoid.jpg)
 
 z-fighting is when two planes in a 3-dimensional space occupy the same (or almost the same) z-coordinate. The renderer, which decides what graphics to actually draw on the screen, then cannot really decide which object is in front of the other.
 
