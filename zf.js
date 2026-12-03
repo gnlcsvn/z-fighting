@@ -442,6 +442,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(messeAlle);
 
   window.ZFWERKE = werke;
+  window.ZFSTELL = function (w) { for (var k in w) if (k in alle) alle[k] = w[k]; neu(); return alle; };   // Regler von aussen setzen (embed_loop.html, seit 2026-12-03)
   // ---------------------------------------------------------------- ein Werk zur Zeit, Wechsel mit Pfeilen, Adresse #name
   var blaetter = [];
   for (i = 0; i < figs.length; i++) {
