@@ -17,14 +17,11 @@ html.einbett body { display: block; }
 .einbett .beispiel .buehne { width: 100%; height: 100%; aspect-ratio: auto; }
 .einbett figcaption, .einbett .unten, .einbett .quelle { display: none !important; }
 .einbett canvas { pointer-events: none; }
-.einbett a.ganz { position: relative; }
-.einbett .werte { position: absolute; left: 0.9rem; bottom: 0.7rem; margin: 0; color: var(--leise); font-size: 0.72rem; white-space: pre; pointer-events: none; }
 </style>
 </head>
 <body class="seite">
 <a class="ganz" href="https://z-fighting.gianlucasavino.com/" target="_blank" rel="noopener" aria-label="z-fighting, see the full project">
   <div class="beispiel" data-werk="enneper2"></div>
-  <span class="werte" aria-hidden="true"></span>
 </a>
 <script src="flaechen.js"></script>
 <script src="netze.js"></script>
@@ -35,7 +32,7 @@ html.einbett body { display: block; }
 <script>
 /* Die Bewegung (seit 2026-12-03): Die Flaeche dreht weiter, die Ansicht wechselt alle 2.4 s zwischen 3d und plotter, und dabei
    wandern zwei Regler wie von Hand: copy rotated schwingt in 11 s zwischen 0.03 und 0.45 Grad, copy lifted hebt die Kopie
-   alle 7 s einmal an und senkt sie wieder. Unten links stehen die Werte mit. */
+   alle 7 s einmal an und senkt sie wieder. Die Werte stehen nicht im Bild (seit 2026-12-10): nur das Bild. */
 (function () {
   "use strict";
   var w = window.ZFWERKE && window.ZFWERKE[0]; if (!w || !window.ZFSTELL) return;
@@ -43,7 +40,7 @@ html.einbett body { display: block; }
   if (ruhig) { w.dreht(false); return; }
   // Drei Takte, die nicht ineinander aufgehen, damit nichts gleich laeuft (Wunsch von Gian-Luca, 2026-12-03): mal hebt sich
   // die Kopie in der 3D-Ansicht, mal in der Plotteransicht. Jedes Anheben liegt 2.2 s weiter im Ansichtstakt als das davor.
-  var TAKT = 2.4, HEBEN = 7.0, DREHEN = 11.0, aus = document.querySelector(".werte"), t0 = performance.now(), modus = "", zuletzt = 0;
+  var TAKT = 2.4, HEBEN = 7.0, DREHEN = 11.0, t0 = performance.now(), modus = "", zuletzt = 0;
   function glatt(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   function schritt(jetzt) {
     requestAnimationFrame(schritt);
@@ -54,8 +51,7 @@ html.einbett body { display: block; }
     if (m !== modus) { modus = m; w.modus(m); }
     var kipp = 0.24 - 0.21 * Math.cos(2 * Math.PI * t / DREHEN);         // 0.03 .. 0.45 Grad
     var hub = 52 * glatt((h - 0.30) / 0.20) * (1 - glatt((h - 0.75) / 0.20));   // je 7 s einmal kraeftig hoch und wieder herunter
-    var a = window.ZFSTELL({ kipp: Math.round(kipp * 100) / 100, hub: Math.round(hub) });
-    if (aus) aus.textContent = "copy rotated " + a.kipp.toFixed(2) + "\u00b0   copy lifted " + a.hub;
+    window.ZFSTELL({ kipp: Math.round(kipp * 100) / 100, hub: Math.round(hub) });
   }
   requestAnimationFrame(schritt);
 })();
