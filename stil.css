@@ -118,11 +118,10 @@ figcaption { align-items: center; gap: 0.5rem 1rem; }
 .wahl span { margin-left: 0.3rem; }
 .schalter { margin-left: auto; align-items: center; gap: 0.7rem; }
 .ansicht { display: inline-flex; border: 1px solid var(--knopf); border-radius: 2px; overflow: hidden; }
-.ansicht button, .schalter .auf, .schalter .ar { height: 28px; padding: 0 0.6rem; color: var(--knopf); }
-.schalter .auf, .schalter .ar { height: 30px; border: 1px solid var(--knopf); border-radius: 2px; }
-.schalter .ar { margin-left: auto; }
+.ansicht button, .schalter .auf { height: 28px; padding: 0 0.6rem; color: var(--knopf); }
+.schalter .auf { height: 30px; border: 1px solid var(--knopf); border-radius: 2px; }
 .ansicht button[aria-pressed="true"], .schalter .auf[aria-expanded="true"] { background: var(--knopf); color: var(--papier); text-decoration: none; }
-.wahl button:hover, .ansicht button:hover, .schalter .auf:hover, .schalter .ar:hover { text-decoration: none; }
+.wahl button:hover, .ansicht button:hover, .schalter .auf:hover { text-decoration: none; }
 @media (hover: hover) {
   .wahl button:hover { color: var(--leise); }
   .ansicht button[aria-pressed="false"]:hover, .schalter .auf[aria-expanded="false"]:hover { background: color-mix(in srgb, var(--knopf) 10%, transparent); }
@@ -244,3 +243,18 @@ header .titel, header nav a { white-space: nowrap; }
 /* Zwei Bildzeilen direkt untereinander bilden ein Raster (2 x 2) */
 .seite .reihe:has(+ .reihe) { margin-bottom: 0.6rem; }
 .seite .reihe + .reihe { margin-top: 0.6rem; }
+
+/* ---------------------------------------------------------------- Knopf "ar" (ar.js, seit 2026-12-12): wie "controls", steht direkt davor.
+   Nur wo es einen AR-Weg gibt; der Hinweis erscheint ueber dem unteren Rand der Buehne. */
+.schalter .ar { height: 30px; padding: 0 0.6rem; margin-left: auto; color: var(--knopf); border: 1px solid var(--knopf); border-radius: 2px; }
+.schalter .ar:hover { text-decoration: none; }
+@media (hover: hover) { .schalter .ar:hover { background: color-mix(in srgb, var(--knopf) 10%, transparent); } }
+.buehne { position: relative; }
+.arhinweis { position: absolute; left: 0; right: 0; bottom: 0.4rem; z-index: 3; margin: 0 auto; max-width: 26rem; padding: 0.5rem 0.7rem;
+  background: var(--papier); color: var(--tinte); border: 1px solid var(--knopf); border-radius: 2px; cursor: pointer; }
+/* Knopf "ar" laedt (ar.js): ein kurzer Strich laeuft unter dem Wort hin und her, die Breite bleibt. */
+.schalter .ar { position: relative; overflow: hidden; }
+.schalter .ar.laedt { color: var(--leise); cursor: progress; }
+.schalter .ar.laedt::after { content: ""; position: absolute; left: 0; bottom: 3px; width: 40%; height: 1px; background: var(--knopf); animation: arladen 0.9s ease-in-out infinite alternate; }
+@keyframes arladen { from { transform: translateX(0); } to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .schalter .ar.laedt::after { animation: none; width: 100%; opacity: 0.5; } }
