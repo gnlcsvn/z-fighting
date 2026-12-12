@@ -5,10 +5,14 @@
    - "bild": rechnet Bilder (Auftrag "bild") und haelt die Netze der zuletzt gezeigten Werke, hoechstens OBEN Bytes; das
      zuletzt gebrauchte Netz bleibt immer. Netze, die es abgibt, meldet es ("weg").
    - "bau": rechnet nur Netze im Voraus (Auftrag "bau") und gibt sie ab; zf.js reicht sie an "bild" weiter ("netz").
-   Faellt etwas aus, meldet der Worker "fehler" und zf.js rechnet wieder im Hauptablauf. */
-self.window = self;                                                    // flaechen.js und netze.js haengen sich an window
+   Faellt etwas aus, meldet der Worker "fehler" und zf.js rechnet wieder im Hauptablauf.
+   Seit 2026-12-12 (Netz) steht diese Datei auch als <script> in den Seiten: dort tut sie nichts, der Browser holt sie nur
+   gleich mit den anderen Skripten, und der Worker findet sie dann im Cache (sonst kostet sie vor dem ersten Bild eine
+   Runde uebers Netz, mit Slow 4G rund 0.6 s). */
+if (typeof importScripts === "function") self.window = self;           // flaechen.js und netze.js haengen sich an window
 (function () {
   "use strict";
+  if (typeof importScripts !== "function") return;                     // auf der Seite geladen: nichts tun
   var stempel = self.location.search || "";
   importScripts("flaechen.js" + stempel, "netze.js" + stempel, "zf.js" + stempel);
   var K = self.ZFKERN, nach = {}, NETZE = new Map(), OBEN = 480e6;

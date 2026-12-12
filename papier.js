@@ -50,11 +50,18 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") zu(); });
   var main = document.querySelector("main");                              // beim Wechsel des Werks geht das Blatt zu
   var geladen = {};                                                        // die Seiten des gezeigten Werks schon im Hintergrund holen, damit das Blatt sofort da ist
+  // Seit 2026-12-12 (Netz): erst wenn das Werk 1.5 s zu sehen ist und sein Bild hat. Vorher holte jeder Wechsel sofort beide Seiten
+  // (zusammen 80 bis 280 KB), auch beim schnellen Durchblaettern, und beim Laden liefen sie neben den Skripten fuer das erste Bild.
+  var vorabZeit = 0;
   function vorab() {
     var f = document.querySelector("main article:not([hidden]) figure.werk"), id = f && f.getAttribute("data-form");
-    if (!id || geladen[id] || !P[id]) return; geladen[id] = true;
+    if (!id || geladen[id] || !P[id]) return;
+    var w = (window.ZFWERKE || []).filter(function (x) { return x.name === id; })[0];
+    if (w && w.fertig && !w.fertig()) { vorabZeit = setTimeout(vorab, 300); return; }   // Bild des Werks noch nicht da
+    geladen[id] = true;
     P[id].forEach(function (x) { var i = new Image(); i.decoding = "async"; i.src = "papier/" + id + "_" + x + ".webp"; });
   }
-  if (main && window.MutationObserver) new MutationObserver(function () { zu(); vorab(); }).observe(main, { attributes: true, attributeFilter: ["hidden"], subtree: true });
-  setTimeout(vorab, 1200);
+  function spaeter() { clearTimeout(vorabZeit); vorabZeit = setTimeout(vorab, 1500); }
+  if (main && window.MutationObserver) new MutationObserver(function () { zu(); spaeter(); }).observe(main, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+  spaeter();
 })();
