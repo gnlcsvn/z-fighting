@@ -44,7 +44,7 @@
     fehlt: "no ar viewer found on this device. on android, ar needs the google app or google play services for ar."
   };
 
-  var LADEZEIT = { quicklook: 20000, sceneviewer: 3000 };            // ms; Android: danach Hinweis, falls kein Betrachter kam
+  var LADEZEIT = { quicklook: 30000, sceneviewer: 3000 };            // ms; Android: danach Hinweis, falls kein Betrachter kam
   function laden(b, ms) {                                             // -> false, wenn schon geladen wird
     if (b.classList.contains("laedt")) return false;
     b.classList.add("laedt"); b.setAttribute("aria-busy", "true"); b.setAttribute("aria-label", "loading model");
