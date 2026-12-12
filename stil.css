@@ -258,3 +258,7 @@ header .titel, header nav a { white-space: nowrap; }
 .schalter .ar.laedt::after { content: ""; position: absolute; left: 0; bottom: 3px; width: 40%; height: 1px; background: var(--knopf); animation: arladen 0.9s ease-in-out infinite alternate; }
 @keyframes arladen { from { transform: translateX(0); } to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { .schalter .ar.laedt::after { animation: none; width: 100%; opacity: 0.5; } }
+/* Das Netz einer Flaeche wird noch gerechnet (zf.js, seit 2026-12-12; erst nach 0.4 s): derselbe kurze Strich mitten in der Buehne. */
+.buehne.rechnet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2rem; margin-left: -1rem; height: 1px; background: var(--knopf); pointer-events: none; animation: rechnet 0.9s ease-in-out infinite alternate; }
+@keyframes rechnet { from { transform: translateX(-1.5rem); } to { transform: translateX(1.5rem); } }
+@media (prefers-reduced-motion: reduce) { .buehne.rechnet::after { animation: none; opacity: 0.5; } }
