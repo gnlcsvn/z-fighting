@@ -5,7 +5,7 @@
    anhaelt, und niemand weiss, wann das ist. */
 (function () {
   "use strict";
-  var PI = Math.PI, GROESSE = 22, DIST = 75.6, RADIUS = 23.5, NEAR = 6, FAR = 400, TOL = 4e-3, GRAD = 1, BITS = 16;
+  var PI = Math.PI, DIST = 75.6, RADIUS = 23.5, NEAR = 6, FAR = 400, TOL = 4e-3, GRAD = 1, BITS = 16;
   var FARBE = [[45, 60, 150], [215, 70, 60]], PAPIER = [251, 250, 247], BLAU = "#2d3c96", ROT = "#d7463c";
   var N = 110, N_DENK = 34;                                            // Raster des Bilds und des Vorausdenkens der Maschine
   var DAUER = [9, 32];                                                 // das Spiel haelt irgendwann in dieser Spanne an (Sekunden)

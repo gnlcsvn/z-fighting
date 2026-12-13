@@ -10,7 +10,7 @@
     var buehne = document.createElement("div"); buehne.className = "buehne";
     var vid = document.createElement("video");
     vid.muted = true; vid.playsInline = true; vid.setAttribute("playsinline", ""); vid.preload = "auto";
-    // Seit 2026-12-03 (Ladezeit): die sparsame AV1-Fassung, wo der Browser sie abspielen kann, sonst H.264. Akt 1 wird gleich beim
+    // Die sparsame AV1-Fassung, wo der Browser sie abspielen kann, sonst H.264. Akt 1 wird gleich beim
     // Laden der Seite geholt (die Szene steht weit oben), Akt 2, sobald Akt 1 laeuft: beim Hinscrollen ist nichts mehr zu warten.
     var av1 = false; try { av1 = vid.canPlayType('video/mp4; codecs="av01.0.08M.08"') !== ""; } catch (e) {}
     function datei(akt) { return PFAD + akt + (av1 ? ".av1.mp4" : ".mp4"); }

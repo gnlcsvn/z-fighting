@@ -1,4 +1,4 @@
-/* About-Seite (seit 2026-12-03, Ladezeit): stumme Videos (data-auto) laden erst, wenn sie in die Naehe des Bildschirms kommen,
+/* About-Seite: stumme Videos (data-auto) laden erst, wenn sie in die Naehe des Bildschirms kommen,
    laufen, solange sie zu sehen sind, und halten sonst an. Bis dahin steht ihr Standbild (poster). Ohne dieses Skript
    bleiben sie Standbilder. Mit "weniger Bewegung" starten sie nicht von selbst, sondern zeigen ihre Bedienleiste. */
 (function () {

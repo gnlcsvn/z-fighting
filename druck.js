@@ -1,7 +1,9 @@
-/* z-fighting: das echte Blatt gross (seit 2026-12-13).
+/* z-fighting: das echte Blatt gross.
    In der Ansicht framed liegt das Foto des Blatts im Rahmen (zf.js, Merkmal data-druck am Canvas). Ein Tippen darauf holt das
    ganze Blatt aus dem Rahmen: es waechst vom Fenster des Passepartouts auf Bildschirmgroesse. Tippen aufs Blatt geht nah heran
-   (ziehen verschiebt, zwei Finger oder Rad aendern die Groesse), Tippen daneben, close oder Escape legt es zurueck.
+   (ziehen verschiebt, zwei Finger oder Rad aendern die Groesse); Tippen daneben, das x, Escape oder Wegziehen legt es zurueck.
+   Enter auf dem Canvas oeffnet es ebenfalls. Unten stehen Name, Material und Links zur vollen Aufloesung (prints/ im Repo, TIFF
+   in der Release "prints").
    Bilder: drucke/blatt/<id>.webp (ganzes Blatt, 1400 px), drucke/voll/<id>.webp (3060 px, erst beim Herangehen). */
 (function () {
   "use strict";
@@ -35,7 +37,7 @@
   document.addEventListener("keydown", function (e) {
     if (offen && e.key === "Escape") { e.preventDefault(); schliesse(); return; }
     var cv = e.target;
-    if (!offen && e.key === "Enter" && cv && cv.tagName === "CANVAS" && cv.hasAttribute("data-druck")) oeffne(cv, true);
+    if (!offen && e.key === "Enter" && cv && cv.tagName === "CANVAS" && cv.hasAttribute("data-druck")) { e.preventDefault(); oeffne(cv, true); }   // ohne preventDefault drueckt dasselbe Enter gleich das x, das den Fokus bekommt
   });
   window.addEventListener("hashchange", function () { if (offen) schliesse(true); });
 
@@ -52,7 +54,7 @@
     zeile("", "plotted with an AxiDraw V3");
     if (nr) zeile("druck-voll", "full resolution:").insertAdjacentHTML("beforeend", '<a href="prints/' + datei + '.jpg" target="_blank" rel="noopener">jpg, 10 MB</a> <a href="https://github.com/gnlcsvn/z-fighting/releases/download/prints/' + datei + '.tif" rel="noopener">tiff, 67 MB</a>');
     el.appendChild(img); el.appendChild(zu); el.appendChild(fuss); document.body.appendChild(el);
-    var z = offen = { el: el, img: img, cv: cv, id: id, s: 1, x: 0, y: 0, nah: false, voll: false, zug: null, zeiger: {}, zuletzt: tasten ? cv : null };
+    offen = { el: el, img: img, cv: cv, id: id, s: 1, x: 0, y: 0, nah: false, voll: false, zug: null, zeiger: {}, zuletzt: tasten ? cv : null };
     masse(); stelle(start(), false);
     img.getBoundingClientRect();                                       // Anfangslage festhalten, dann gleiten
     el.classList.add("da"); stelle({ s: 1, x: 0, y: 0, klipp: 0 }, true);

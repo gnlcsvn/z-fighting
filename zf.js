@@ -5,16 +5,19 @@
      auf ganze Bildpunkte gerastet), von dort mit gerundeter Steigung fortgeschrieben und abgeschnitten.
    - Pro Bildpunkt treten alle Flaechen an, die fast so nah sind wie die vorderste. Es gewinnt der kleinste
      gerundete Wert, bei Gleichstand das Original.
-   - Zwei Ansichten derselben Rechnung:
+   - Drei Ansichten derselben Rechnung:
        3d       flach schattierte Flaechen in groben Bildpunkten, wie auf einem alten Bildschirm
        plotter  Laeufe als Striche: Original blau waagrecht, Kopie rot senkrecht. Keine Konturen.
-   Jedes <figure class="werk" data-form="..."> auf der Seite wird ein eigenes Werk. Die Formeln der Flaechen
-   stehen in FORMEN und entsprechen den Formeln, die auf der Seite abgedruckt sind. */
+       framed   (intern "rahmen") das gerahmte Blatt: das Foto des echten Blatts, solange es laedt die Zeichnung
+   Jedes <figure class="werk" data-form="id"> auf der Seite wird ein eigenes Werk (werke.js baut sie). Die Flaechen
+   kommen aus flaechen.js (window.ZFFORMEN, von werke.js), die Netze aus netze.js (window.ZFNETZ).
+   Die Rechnung laeuft in zwei Workern (zfrechner.js), ohne Worker im Hauptablauf. */
 (function () {
   "use strict";
   var BLAU = "#2d3c96", ROT = "#d7463c", FARBE = [[45, 60, 150], [215, 70, 60]], PAPIER = [251, 250, 247];
   var NEAR = 6, FAR = 400, GRAD = 1, TOL = 4e-3, DIST = 75.6, RADIUS = 23.5, GROESSE = 22;
-  var alle = { bits: 16, kipp: 0.22, n: 140, hub: 0, fein: 1, kopie: true };   // gemeinsame Regler
+  var START = { bits: 16, kipp: 0.22, n: 140, hub: 0, fein: 1, kopie: true };
+  var alle = {}; for (var s0 in START) alle[s0] = START[s0];            // gemeinsame Regler, alle Werke zeigen dieselben Werte
   var MM = { rahmen: 330, profil: 8, fenster: 190, px: 1.05, motiv: 160, schrift: 2.6, stift: 0.33, rand: 11 };   // gerahmtes Blatt, mm
   var GLYPHEN = {                                                      // Strichschrift der Signatur (zfighting_signatur.py)
     S: [[[4, 5], [3, 6], [1, 6], [0, 5], [0, 4], [1, 3], [3, 3], [4, 2], [4, 1], [3, 0], [1, 0], [0, 1]]],
@@ -38,46 +41,8 @@
   var HUB = 12;                                                        // groesster Hub der Kopie (Radius des Koerpers: GROESSE)
   var PI = Math.PI;
 
-  // ---------------------------------------------------------------- Flaechen (u, v in 0..1 -> Punkt)
-  var FORMEN = {
-    moebius: { nu: 90, nv: 10, az: -60, el: 35, f: function (a, b) {     // Gray 1997, 14.3
-      var t = 2 * PI * a, s = b - 0.5, r = 1 + s * Math.cos(t / 2);
-      return [r * Math.cos(t), r * Math.sin(t), s * Math.sin(t / 2)];
-    } },
-    klein: { nu: 96, nv: 22, az: -60, el: 37, f: function (a, b) {       // Gray 1997, 14.5 (Achter-Form), a = 3
-      var u = 2 * PI * a, v = 2 * PI * b, r = 3 + Math.cos(u / 2) * Math.sin(v) - Math.sin(u / 2) * Math.sin(2 * v);
-      return [r * Math.cos(u), r * Math.sin(u), Math.sin(u / 2) * Math.sin(v) + Math.cos(u / 2) * Math.sin(2 * v)];
-    } },
-    boy: { nu: 30, nv: 96, az: -60, el: 55, f: function (a, b) {         // Bryant-Kusner, w = a e^(2 pi i b)
-      var w = [a * Math.cos(2 * PI * b), a * Math.sin(2 * PI * b)];
-      var w2 = mal(w, w), w3 = mal(w2, w), w4 = mal(w2, w2), w6 = mal(w3, w3);
-      var d = [w6[0] + Math.sqrt(5) * w3[0] - 1, w6[1] + Math.sqrt(5) * w3[1]];
-      var g1 = -1.5 * durch(mal(w, [1 - w4[0], -w4[1]]), d)[1];
-      var g2 = -1.5 * durch(mal(w, [1 + w4[0], w4[1]]), d)[0];
-      var g3 = durch([1 + w6[0], w6[1]], d)[1] - 0.5, g = g1 * g1 + g2 * g2 + g3 * g3;
-      return [g1 / g, g2 / g, g3 / g];
-    } }
-  };
-  function mal(p, q) { return [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]]; }
-  function durch(p, q) { var n = q[0] * q[0] + q[1] * q[1]; return [(p[0] * q[0] + p[1] * q[1]) / n, (p[1] * q[0] - p[0] * q[1]) / n]; }
-
-  function netz(form, wechsel, fein) {                                 // Dreiecke als flache Liste, auf GROESSE normiert
-    if (form.kandidat) return window.ZFNETZ(form.kandidat, wechsel, fein);   // Flaeche aus der Auswahl (netze.js), nur im Artefakt
-    var nu = form.nu * fein, nv = form.nv * fein, P = [], T = [], i, j, k;
-    for (i = 0; i <= nu; i++) for (j = 0; j <= nv; j++) P.push(form.f(i / nu, j / nv));
-    var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (i = 0; i < P.length; i++) for (k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i][k]); hi[k] = Math.max(hi[k], P[i][k]); }
-    var c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], rm = 0;
-    for (i = 0; i < P.length; i++) rm = Math.max(rm, Math.hypot(P[i][0] - c[0], P[i][1] - c[1], P[i][2] - c[2]));
-    function p(i, j) { return P[i * (nv + 1) + j]; }
-    for (i = 0; i < nu; i++) for (j = 0; j < nv; j++) {
-      var a = p(i, j), b = p(i + 1, j), cc = p(i + 1, j + 1), d = p(i, j + 1);
-      if (wechsel && (i + j) % 2) T.push(b, cc, d, b, d, a); else T.push(a, b, cc, a, cc, d);
-    }
-    var out = new Float64Array(T.length * 3), s = GROESSE / rm;
-    for (i = 0; i < T.length; i++) for (k = 0; k < 3; k++) out[3 * i + k] = (T[i][k] - c[k]) * s;
-    return out;
-  }
+  // ---------------------------------------------------------------- Netze und Geometrie
+  function netz(form, wechsel, fein) { return window.ZFNETZ(form.kandidat, wechsel, fein); }   // Dreiecke als flache Liste, auf GROESSE normiert (netze.js)
   function drehe(V, achse, grad) {                                     // Rodrigues
     var a = grad * PI / 180, l = Math.hypot(achse[0], achse[1], achse[2]);
     var x = achse[0] / l, y = achse[1] / l, z = achse[2] / l, c = Math.cos(a), s = Math.sin(a), C = 1 - c;
@@ -100,10 +65,8 @@
     return N;
   }
 
-  // ---------------------------------------------------------------- Rechnung je Bild (seit 2026-12-12 ohne Bezug zum Werk,
-  // damit sie auch im Rechner-Worker laeuft, zfrechner.js). Ergebnis Zahl fuer Zahl wie vorher: dieselben Formeln in derselben
-  // Reihenfolge; neu ist nur, dass Felder wiederverwendet werden und Durchgang 2 nur die Bildpunkte besucht, die Durchgang 1
-  // getroffen hat (dieselbe Pruefung auf dieselben Zahlen, also dieselben Bildpunkte in derselben Reihenfolge).
+  // ---------------------------------------------------------------- Rechnung je Bild, ohne Bezug zum Werk (laeuft auch im Worker).
+  // Felder werden von Bild zu Bild wiederverwendet; Durchgang 2 besucht nur die Bildpunkte, die Durchgang 1 getroffen hat.
   function kopie(K0, kipp, hub) {                                      // Kopie: verdreht und entlang der Drehachse (z) angehoben
     var K = drehe(K0, [0.3, 1, 0.6], kipp);
     var h = HUB * hub * hub / 1e4;
@@ -230,14 +193,13 @@
     if (a.modus === "3d") { rgba = rgba && rgba.length === n * n * 4 ? rgba : new Uint8ClampedArray(n * n * 4); faerbe(r.P.team, r.P.drei, M.NORM, r.licht, n, rgba); return { rgba: rgba }; }
     return { team: r.P.team.slice() };
   }
-  var KERN = { FORMEN: FORMEN, netz: netz, drehe: drehe, normalen: normalen, kopie: kopie, ergebnis: ergebnis, GROESSE: GROESSE, KIPP: alle.kipp };
+  var KERN = { netz: netz, drehe: drehe, normalen: normalen, kopie: kopie, ergebnis: ergebnis, GROESSE: GROESSE, KIPP: START.kipp };
 
-  // Ohne Browser (node, z. B. serie/baue_plot.mjs): nur Formen und Netz herausgeben, nichts zeichnen.
+  // Ohne Browser (node, z. B. serie/baue_plot.mjs): nur Netz und Drehung herausgeben, nichts zeichnen.
   // Im Worker (zfrechner.js, kein document, kein module): die Rechnung als self.ZFKERN.
-  if (typeof document === "undefined") { if (typeof module !== "undefined" && module.exports) module.exports = { FORMEN: FORMEN, netz: netz, drehe: drehe, GROESSE: GROESSE, KIPP: alle.kipp }; else if (typeof self !== "undefined") self.ZFKERN = KERN; return; }
+  if (typeof document === "undefined") { if (typeof module !== "undefined" && module.exports) module.exports = { netz: netz, drehe: drehe, GROESSE: GROESSE, KIPP: START.kipp }; else if (typeof self !== "undefined") self.ZFKERN = KERN; return; }
 
   // ---------------------------------------------------------------- Regler (je Werk ein Feld, alle zeigen dieselben Werte)
-  var START = { bits: 16, kipp: 0.22, n: 140, hub: 0, fein: 1, kopie: true };
   var REGLER = [
     ["bits", "depth buffer", 9, 20, 1, function (v) { return v + " bit"; }],
     ["kipp", "copy rotated", 0, 0.8, 0.01, function (v) { return v.toFixed(2) + "°"; }],
@@ -245,31 +207,16 @@
     ["n", "grid", 60, 600, 10, function (v) { return v + " px"; }],
     ["fein", "mesh", 1, 4, 1, function (v) { return v + "×"; }]
   ];
-  var felder = [], unten = "", lagen = [], masse = [];                              // unten: "" Text zum Werk, "regler"
+  var felder = [], unten = "", lagen = [];                                          // unten: "" Text zum Werk, "regler"
   function neu() { felder.forEach(function (f) { f(); }); werke.forEach(function (w) { w.bild(); }); }
+  function kippVon(id) { var A = window.AUSWAHL; return A && A.kipp ? A.kipp[id] : undefined; }   // copy rotated, das ein Werk mitbringt (auswahl.js)
   function el(tag, text, klasse) { var e = document.createElement(tag); if (text) e.textContent = text; if (klasse) e.className = klasse; return e; }
   function feld(fig, nr) {
     var leiste = fig.querySelector(".schalter"), cv = fig.querySelector("canvas"); if (!leiste || !cv) return;
     var buehne = el("div", "", "buehne"); cv.parentNode.insertBefore(buehne, cv); buehne.appendChild(cv);
     var bereich = el("div", "", "unten"), box = el("div", "", "regler"), teile = [];
     var art = fig.closest("article"), text = art && art.querySelector(".quelle");
-    var mehr = null, lese = null;
-    if (text) {
-      bereich.appendChild(text);
-      mehr = el("button", "more", "mehr"); mehr.type = "button"; mehr.hidden = true; bereich.appendChild(mehr);
-      lese = el("div", "", "lese"); lese.hidden = true;                 // der ganze Text, ueber Bild und Bildzeile geschoben
-      var zu = el("button", "close", "zu"), ganz = el("div", "", "quelle"); zu.type = "button"; ganz.innerHTML = text.innerHTML;
-      lese.appendChild(zu); lese.appendChild(ganz); fig.appendChild(lese);
-      mehr.addEventListener("click", function () { lese.hidden = false; zu.focus(); });
-      zu.addEventListener("click", function () { lese.hidden = true; mehr.focus(); });
-      lese.addEventListener("keydown", function (e) { if (e.key === "Escape") zu.click(); });
-    }
-    var messe = function () {                                          // passt der Text in den unteren Bereich?
-      if (!mehr) return;
-      var lang = unten === "" && text.scrollHeight > text.clientHeight + 2;
-      mehr.hidden = !lang; bereich.classList.toggle("lang", lang);
-    };
-    masse.push(messe);
+    if (text) bereich.appendChild(text);                               // die Texte sind so kurz, dass sie immer passen
     box.id = "regler" + nr;
     var ansicht = el("span", "", "ansicht"), modi = leiste.querySelectorAll("[data-modus]");      // 3d | plotter als ein Umschalter
     ansicht.setAttribute("role", "group"); ansicht.setAttribute("aria-label", "view");
@@ -289,7 +236,7 @@
     var zeile = el("div", "", "zeile"), kop = el("button"), zur = el("button", "reset");
     kop.type = "button"; zur.type = "button";
     kop.addEventListener("click", function () { alle.kopie = !alle.kopie; neu(); });
-    zur.addEventListener("click", function () { for (var k in START) alle[k] = START[k]; var kp = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[fig.getAttribute("data-form")]; if (kp != null) alle.kipp = kp; werke.forEach(function (w) { w.heim(); }); neu(); });   // auch der Blick geht auf die Standardansicht
+    zur.addEventListener("click", function () { for (var k in START) alle[k] = START[k]; var kp = kippVon(fig.getAttribute("data-form")); if (kp != null) alle.kipp = kp; werke.forEach(function (w) { w.heim(); }); neu(); });   // auch der Blick geht auf die Standardansicht
     teile.push(function () { kop.textContent = alle.kopie ? "copy on" : "copy off"; kop.setAttribute("aria-pressed", alle.kopie ? "true" : "false"); });
     zeile.appendChild(kop); zeile.appendChild(zur); box.appendChild(zeile);
     bereich.appendChild(box); fig.appendChild(bereich);
@@ -297,22 +244,21 @@
       if (text) text.hidden = unten !== "";
       box.hidden = unten !== "regler";
       auf.setAttribute("aria-expanded", unten === "regler" ? "true" : "false");
-      bereich.classList.toggle("text", unten === ""); if (lese && unten !== "") lese.hidden = true;
-      messe();
+      bereich.classList.toggle("text", unten === "");
     };
     lagen.push(lage); lage();
     var gleich = function () { teile.forEach(function (t) { t(); }); };
     felder.push(gleich); gleich();
   }
 
-  // ---------------------------------------------------------------- Rechner (seit 2026-12-12)
+  // ---------------------------------------------------------------- Rechner
   // Die Rechnung laeuft in zwei Workern (zfrechner.js), damit Bedienung und Seite nie auf sie warten: "bild" rechnet die Bilder
   // und haelt die Netze der zuletzt gezeigten Werke (hoechstens OBEN Bytes, das gezeigte Werk immer), "bau" rechnet die Netze
   // der Nachbarn im Voraus und gibt sie ueber den Hauptablauf an "bild" weiter (abgegeben, nicht kopiert). Geht kein Worker
-  // (file://, Artefakt-Rahmen, Fehler beim Laden oder Rechnen), rechnet alles wie bisher im Hauptablauf (RECHNER = null).
+  // (file://, Artefakt-Rahmen, Fehler beim Laden oder Rechnen), rechnet alles im Hauptablauf (RECHNER = null).
   var EIGEN = (document.currentScript && document.currentScript.src) || "";
   var RECHNER = null, werke = [];
-  function schl(a) { return a.id + "|" + a.quelle + "|" + a.fein; }
+  function schl(a) { return a.id + "|" + a.fein; }
   function ohneRechner() {                                             // Rueckfall: ab jetzt alles im Hauptablauf
     if (!RECHNER) return;
     var r = RECHNER; RECHNER = null; r.ende();
@@ -367,7 +313,7 @@
 
   // ---------------------------------------------------------------- ein Werk
   function Werk(fig) {
-    var name = fig.getAttribute("data-form"), form = (window.ZFFORMEN && window.ZFFORMEN[name]) || FORMEN[name], cv = fig.querySelector("canvas");
+    var name = fig.getAttribute("data-form"), form = window.ZFFORMEN && window.ZFFORMEN[name], cv = fig.querySelector("canvas");
     if (!form || !cv || !cv.getContext) return;
     var ctx = cv.getContext("2d"), buehne = null;
     var AZ0 = form.az * PI / 180, EL0 = form.el * PI / 180;
@@ -375,10 +321,10 @@
     var M = null, kippAlt = null, hubAlt = null, feinAlt = null, rgbaAlt = null;   // Netze im Hauptablauf, nur ohne Worker
 
     function auftrag(kipp) {                                           // alles, wovon ein Bild abhaengt
-      return { id: name, quelle: form.kandidat ? "k" : "f", modus: st.modus, az: st.az, el: st.el, n: alle.n, bits: alle.bits,
+      return { id: name, modus: st.modus, az: st.az, el: st.el, n: alle.n, bits: alle.bits,
         kipp: kipp == null ? alle.kipp : kipp, hub: alle.hub, fein: alle.fein, kopie: alle.kopie };
     }
-    function lokal(a) {                                                // der bisherige Weg im Hauptablauf
+    function lokal(a) {                                                // ohne Worker: Netze und Bild im Hauptablauf
       if (feinAlt !== a.fein) {                                        // feineres Netz: mehr und kleinere Dreiecke
         M = { O: netz(form, false, a.fein), K0: netz(form, true, a.fein), K: null, NORM: [null, null] };
         M.NORM[0] = normalen(M.O); feinAlt = a.fein; kippAlt = null;
@@ -399,11 +345,12 @@
     // Das Blatt gerahmt, wie zfighting/plot3d_farbe/zfighting_bild.py (hoch) und wie im Kandidaten-Werkzeug. Masse in mm:
     // Rahmen 330, Profil 8, Fenster 190, Bildpunkt 1.05; Motiv mittig im Fenster, hoechstens 158 x 150; SAVINO fest links unten.
     // Gerechnet wird in ergebnis (zwei feste Raster, RAHMEN_N1 und RAHMEN_N2), hier nur gezeichnet.
-    // Foto des echten Blatts (drucke/<id>.webp = das Fenster 190 x 190 mm aus dem Master). Geladen erst, wenn framed es braucht.
+    // Ist das Blatt geplottet, liegt im Fenster das Foto des echten Blatts (drucke/<id>.webp = das Fenster 190 x 190 mm aus dem
+    // Master), geladen erst, wenn framed es braucht; bis es da ist, die Zeichnung. Blick und Regler wirken dort nicht.
     var foto = null, fotoDa = false;
     function wieGeplottet() {
-      var A = window.AUSWAHL, kp = A && A.kipp && A.kipp[name];
-      return !!(A && A.drucke && A.geplottet && A.geplottet.indexOf(name) >= 0);   // seit 2026-12-13: framed zeigt nur noch das echte Blatt, Blick und Regler wirken dort nicht
+      var A = window.AUSWAHL;
+      return !!(A && A.drucke && A.geplottet && A.geplottet.indexOf(name) >= 0);
     }
     function druck() {
       if (!foto) { foto = new Image(); foto.onload = function () { fotoDa = true; gemalt = null; bild(); }; foto.src = window.AUSWAHL.drucke + name + ".webp"; }
@@ -421,7 +368,7 @@
       ctx.fillStyle = "#ffffff"; ctx.fillRect(mm(f0 - 1.4), mm(f0 - 1.4), fq + 2.8 * q, fq + 2.8 * q);  // Schraegschnitt
       ctx.fillStyle = "#cfcdc6"; ctx.fillRect(mm(f0), mm(f0), fq, fq);                                  // Schatten der Kante
       ctx.fillStyle = "#f3f2ed"; ctx.fillRect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q);  // Blatt
-      if (wieGeplottet() && druck()) {                                 // seit 2026-12-13: steht alles wie geplottet, liegt das Foto des echten Blatts im Fenster
+      if (wieGeplottet() && druck()) {                                 // das Foto des echten Blatts im Fenster
         ctx.save(); ctx.beginPath(); ctx.rect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q); ctx.clip();
         ctx.imageSmoothingQuality = "high"; ctx.drawImage(foto, mm(f0), mm(f0), fq, fq); ctx.restore();
         return;
@@ -522,7 +469,6 @@
     });
     cv.addEventListener("pointermove", function (e) {
       if (!zieh) return;
-      if (st.modus === "rahmen" && !zieh.los) { if (Math.hypot(e.clientX - zieh.x, e.clientY - zieh.y) < 7) return; zieh.los = true; }   // ein Tippen aufs gerahmte Blatt dreht nicht
       var k = 3.2 / cv.clientWidth;
       st.az = zieh.az - (e.clientX - zieh.x) * k;
       st.el = Math.max(-1.45, Math.min(1.45, zieh.el + (e.clientY - zieh.y) * k));
@@ -549,14 +495,13 @@
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { st.sichtbar = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(cv);
 
     if (window.ResizeObserver) new ResizeObserver(groesse).observe(cv);          // die Buehne passt sich dem Fenster an
-    werke.push({ name: name,                                            // name, blick, setze: fuer das Abgleich-Werkzeug (zfighting/quellen/baue_abbildungen.py)
+    werke.push({ name: name,                                            // name, blick, setze, dreht: auch fuer serie/auswertung und embed.html
       blick: function () { return [st.az * 180 / PI, st.el * 180 / PI]; },
       setze: function (az, el, merken) { if (merken) { AZ0 = az * PI / 180; EL0 = el * PI / 180; } st.az = az * PI / 180; st.el = el * PI / 180; st.auto = false; bild(); },
       dreht: function (an) { if (an == null) return st.auto; st.auto = !!an; },
       bild: bild, groesse: groesse, modus: modus, heim: function () { st.az = AZ0; st.el = EL0; st.auto = st.modus !== "rahmen"; }, schritt: function () { if (st.auto && st.sichtbar) { st.az += 0.006; bild(); } },
-      // seit 2026-12-12: Rechner-Worker
       neustart: function () { laeuft = false; gemalt = null; clearTimeout(hinweis); if (buehne) buehne.classList.remove("rechnet"); bild(); },   // Rueckfall in den Hauptablauf
-      vorab: function () { if (!RECHNER) return; var kp = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[name]; RECHNER.vorab(auftrag(kp)); },   // mit dem copy rotated, das das Werk beim Zeigen bekommt
+      vorab: function () { if (!RECHNER) return; RECHNER.vorab(auftrag(kippVon(name))); },   // mit dem copy rotated, das das Werk beim Zeigen bekommt
       fertig: function () { return gemalt !== null && !laeuft && !offen; },
       bereit: function () { return new Promise(function (r) { (function p() { if (!offen && !laeuft && (!cv.clientWidth || lage(auftrag()) === gemalt)) r(); else setTimeout(p, 10); })(); }); } });   // fuer Pruefungen: das Bild zum jetzigen Stand ist gezeichnet
     groesse();
@@ -573,14 +518,13 @@
       if (h > 4) document.documentElement.style.setProperty("--ziffer", h + "px");
     } catch (e) {}
   }
-  function messeAlle() { ziffer(); masse.forEach(function (m) { m(); }); }
-  window.addEventListener("resize", function () { werke.forEach(function (w) { w.groesse(); }); messeAlle(); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(messeAlle);
+  window.addEventListener("resize", function () { werke.forEach(function (w) { w.groesse(); }); ziffer(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ziffer);
 
   window.ZFWERKE = werke;
   window.ZFKERN = KERN;                                                // die Rechnung ohne Werk (Pruefung Worker gegen Hauptablauf)
   KERN.mitWorker = function () { return !!RECHNER; };                // rechnet die Seite gerade im Worker?
-  window.ZFSTELL = function (w) { for (var k in w) if (k in alle) alle[k] = w[k]; neu(); return alle; };   // Regler von aussen setzen (embed_loop.html, seit 2026-12-03)
+  window.ZFSTELL = function (w) { for (var k in w) if (k in alle) alle[k] = w[k]; neu(); return alle; };   // Regler von aussen setzen (embed.html)
   // ---------------------------------------------------------------- ein Werk zur Zeit, Wechsel mit Pfeilen, Adresse #name
   var blaetter = [];
   for (i = 0; i < figs.length; i++) {
@@ -591,15 +535,15 @@
   function zeige(k, fokus) {
     k = (k + blaetter.length) % blaetter.length;
     blaetter.forEach(function (b, j) { b.art.hidden = j !== k; });
-    var kp = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[blaetter[k].name];   // seit 2026-11-29: jedes Werk bringt sein copy rotated mit, der Regler bleibt offen
+    var kp = kippVon(blaetter[k].name);   // jedes Werk bringt sein copy rotated mit, der Regler bleibt offen
     if (kp != null && zuletztWerk !== k) { alle.kipp = kp; felder.forEach(function (f) { f(); }); }
     zuletztWerk = k;
-    werke.forEach(function (w) { w.groesse(); }); messeAlle();
+    werke.forEach(function (w) { w.groesse(); }); ziffer();
     if (fokus) { var kn = blaetter[k].art.querySelectorAll(".wahl button")[fokus > 0 ? 1 : 0]; if (kn) kn.focus(); }
     try { if (location.hash !== "#" + blaetter[k].name) history.replaceState(null, "", "#" + blaetter[k].name); } catch (e) {}
     vorab(k);
   }
-  // Netze der Nachbarn im Voraus (seit 2026-12-12): erst wenn das gezeigte Werk sein Bild hat, dann das naechste und das vorige.
+  // Netze der Nachbarn im Voraus: erst wenn das gezeigte Werk sein Bild hat, dann das naechste und das vorige.
   var vorabZeit = 0;
   function werkNamens(n) { for (var j = 0; j < werke.length; j++) if (werke[j].name === n) return werke[j]; return null; }
   function vorab(k) {
@@ -633,7 +577,7 @@
     window.addEventListener("hashchange", ausAdresse);
     ausAdresse();
   } else if (blaetter.length === 1) {                                // ein einzelnes Werk (About-Seite): sein copy rotated, ohne Adresse
-    var kp1 = window.AUSWAHL && window.AUSWAHL.kipp && window.AUSWAHL.kipp[blaetter[0].name];
+    var kp1 = kippVon(blaetter[0].name);
     if (kp1 != null) { alle.kipp = kp1; neu(); }
   }
 

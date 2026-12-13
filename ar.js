@@ -1,4 +1,4 @@
-/* Knopf "ar" je Werk (seit 2026-12-12). Laeuft nach zf.js, braucht window.ZFAR (ar/liste.js, von ar/baue_ar.mjs).
+/* Knopf "ar" je Werk. Laeuft nach zf.js, braucht window.ZFAR (ar/liste.js, von ar/baue_ar.mjs).
    Zeigt das Werk in seiner Standardform als Modell im Raum: iOS/iPadOS mit AR Quick Look (ar/<id>.usdz), Android mit
    Scene Viewer (ar/<id>.glb). Am Rechner und wo es keinen Weg gibt, erscheint kein Knopf.
 

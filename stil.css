@@ -6,42 +6,90 @@
   --knopf: #29292c;
   --blau: #2d3c96;
   --rot: #d7463c;
-  --spalte: 34rem;
+  --unten: 12.5rem;                          /* Hoehe des unteren Bereichs: gerade so hoch wie die Regler, ein Satz und die Quelle passen immer */
 }
+@media (min-width: 641px) { :root { --unten: 11rem; } }
 * { box-sizing: border-box; }
-html { font-size: 14px; scroll-behavior: smooth; }
+/* Eine Bildschirmseite, kein Scrollen: Kopf, Buehne (nimmt den Rest), Bildzeile, unterer Bereich fester Hoehe. Im unteren
+   Bereich steht entweder der Text zum Werk oder die Regler; die Buehne aendert ihre Groesse dabei nicht. */
+html { font-size: 14px; scroll-behavior: smooth; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 body {
   margin: 0; padding: 0 1.25rem;
   background: var(--papier); color: var(--tinte);
   font-family: "Courier Prime", "Courier New", Courier, ui-monospace, monospace;
   line-height: 1.55;
+  height: 100%; display: flex; flex-direction: column;
 }
 a { color: var(--blau); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 1px solid var(--blau); outline-offset: 3px; }
+@media (max-width: 640px) { html { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+[hidden] { display: none !important; }
 
-header, footer {
-  display: flex; justify-content: space-between; gap: 1rem;
-  max-width: 62rem; margin: 0 auto; padding: 1.4rem 0;
-}
-header .titel { color: var(--tinte); }
-footer { color: var(--leise); padding: 5rem 0 2rem; }
+/* Kopfzeile: Titel links, Seiten rechts, auch auf sehr schmalen Schirmen einzeilig */
+header { display: flex; justify-content: space-between; gap: 0.6rem; width: 100%; max-width: 40rem; margin: 0 auto; padding: 1rem 0 0.6rem; flex: none; }
+header .titel, header nav { flex: 1 1 0; }
+header nav { display: flex; gap: 1.3rem; justify-content: flex-end; }
+header nav a { color: var(--leise); }
+header nav a[aria-current="page"], header .titel { color: var(--tinte); }
+header .titel, header nav a { white-space: nowrap; }
+@media (max-width: 359px) { header nav { gap: 0.7rem; } }
 
-main { max-width: 62rem; margin: 0 auto; }
-
+main { flex: 1; min-height: 0; width: 100%; max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; }
+article { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
 figure { margin: 0; }
-figcaption { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-top: 0.7rem; }
 .leise { color: var(--leise); }
-
-.werk { max-width: 40rem; margin: 2.5rem auto 0; }
-.werk canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; cursor: grab; touch-action: pan-y; image-rendering: pixelated; }
-.werk canvas.zieht { cursor: grabbing; }
 button { font: inherit; color: var(--blau); background: none; border: 0; padding: 0; cursor: pointer; }
 button:hover { text-decoration: underline; }
-.schalter { display: flex; gap: 1.1rem; }
 
-/* Regler: je Werk, unter der Bildzeile, erst auf Wunsch sichtbar (zf.js baut sie). */
-.regler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem 2rem; padding-top: 1.4rem; }
+/* ---------------------------------------------------------------- ein Werk: Buehne, Bildzeile, unterer Bereich */
+.werk, article .werk { flex: 1; min-height: 0; max-width: none; margin: 0; display: flex; flex-direction: column; position: relative; }
+.buehne { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; position: relative; }
+.werk canvas { display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); aspect-ratio: auto; cursor: grab; touch-action: none; image-rendering: pixelated; }
+.werk canvas.zieht { cursor: grabbing; }
+.unten { flex: none; position: relative; height: var(--unten); padding: 1rem 0 0.6rem; overflow-x: hidden; overflow-y: auto; }
+.unten p { margin: 0 0 0.8rem; }
+.unten.text { overflow: hidden; }
+.unten.text > .quelle { height: 100%; overflow: hidden; }
+.quelle { max-width: none; margin: 0; }
+.unten .quelle p { margin: 0 0 0.5rem; }      /* je Werk der Nachweis, der Hinweis zur Formel und der Stand */
+@media (prefers-reduced-motion: no-preference) {
+  .unten > * { animation: hoch 0.22s ease-out; }
+  @keyframes hoch { from { transform: translateY(1.2rem); opacity: 0; } }
+}
+
+/* Bildzeile fest in zwei Zeilen: oben Pfeile, Name und Nummer, darunter die Knoepfe. Ein langer Name verschiebt nichts,
+   passt er nicht, wird er gekuerzt. Die Pfeile stehen vor dem Titel, damit sie beim Wechseln nicht wandern. */
+figcaption { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding-top: 0.7rem; flex: none; }
+.wahl { display: flex; align-items: center; gap: 0; flex: 1 1 100%; min-width: 0; }
+.wahl button { width: 44px; height: 40px; margin: 0; padding: 0; font-size: 1.5rem; line-height: 1; color: var(--tinte); }
+.wahl button:first-child { margin-left: -12px; }
+.wahl span { margin-left: 0.3rem; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Nummer in der Serie rechts neben dem Namen. Das Quadrat (.marke, in der Zeile unter der Quelle) steht auf der Grundlinie und
+   ist so hoch wie die Ziffern (--ziffer, von zf.js in ganzen Pixeln gemessen): gefuellt = dieses Blatt ist geplottet. */
+.wahl .nr { flex: none; margin-left: 0.8rem; color: var(--leise); overflow: visible; }
+.marke { display: inline-block; flex: none; width: var(--ziffer, 9px); height: var(--ziffer, 9px); box-sizing: border-box; border: 1px solid var(--knopf); vertical-align: baseline; }
+.marke.da { background: var(--knopf); }
+.stand .marke { margin-right: 0.6em; border-color: var(--leise); }
+.stand .marke.da { background: var(--leise); }
+
+/* Umschalter und Knoepfe: feiner Rahmen, leicht gerundet, gefuellt heisst gewaehlt oder offen. Pfeile ohne Rahmen, aber mit
+   grosser Tippflaeche. "ar" (ar.js) steht direkt vor "controls", nur wo es einen AR-Weg gibt. */
+.schalter { display: flex; align-items: center; gap: 0.7rem; width: 100%; margin-left: 0; justify-content: space-between; }
+.ansicht { display: inline-flex; border: 1px solid var(--knopf); border-radius: 2px; overflow: hidden; }
+.ansicht button, .schalter .auf { height: 28px; padding: 0 0.6rem; color: var(--knopf); }
+.schalter .auf { height: 30px; border: 1px solid var(--knopf); border-radius: 2px; }
+.schalter .ar { position: relative; overflow: hidden; height: 30px; padding: 0 0.6rem; margin-left: auto; color: var(--knopf); border: 1px solid var(--knopf); border-radius: 2px; }
+.ansicht button[aria-pressed="true"], .schalter .auf[aria-expanded="true"] { background: var(--knopf); color: var(--papier); text-decoration: none; }
+.wahl button:hover, .ansicht button:hover, .schalter .auf:hover, .schalter .ar:hover { text-decoration: none; }
+@media (hover: hover) {
+  .wahl button:hover { color: var(--leise); }
+  .ansicht button[aria-pressed="false"]:hover, .schalter .auf[aria-expanded="false"]:hover, .schalter .ar:hover { background: color-mix(in srgb, var(--knopf) 10%, transparent); }
+}
+
+/* Regler: je Werk, im unteren Bereich, erst auf Wunsch sichtbar (zf.js baut sie). */
+.regler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem 2rem; padding-top: 0; }
 .regler label { display: block; min-width: 0; }
 .regler .kopf { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--leise); }
 .regler output { color: var(--tinte); white-space: nowrap; }
@@ -56,89 +104,19 @@ button:hover { text-decoration: underline; }
 .regler .zeile { display: flex; align-items: center; gap: 1.5rem; min-height: 2.2rem; align-self: end; }
 .regler .zeile button { color: var(--leise); padding: 0.5rem 0; }
 .regler .zeile button[aria-pressed="true"] { color: var(--tinte); }
-@media (max-width: 640px) { .regler { grid-template-columns: 1fr 1fr; gap: 0.4rem 1.5rem; } }
-
-.satz { max-width: 40rem; margin: 5rem auto 0; color: var(--leise); }
-
-[hidden] { display: none !important; }
-article { margin-top: 1rem; }
-/* Ein Werk zur Zeit. Die Pfeile stehen vor dem Titel, damit sie beim Wechseln nicht wandern. */
-.wahl { display: flex; align-items: center; gap: 0.2rem; }
-.wahl button { color: var(--tinte); padding: 0.5rem 0.7rem; margin: -0.5rem 0; }
-.wahl button:first-child { margin-left: -0.7rem; }
-.wahl span { margin-left: 0.4rem; }
-article .werk { margin-top: 0; }
-.quelle { max-width: 40rem; margin: 2.2rem auto 0; }
-.quelle p { margin: 0 0 1.2rem; }
-.quelle pre { margin: 0 0 1.4rem; font: inherit; line-height: 1.6; overflow-x: auto; }
-.quelle i { font-style: italic; }
-
-
-.serie { max-width: 40rem; margin: 7rem auto 0; }
-table { border-collapse: collapse; }
-td { padding: 0.15rem 1.5rem 0.15rem 0; vertical-align: top; }
-td:first-child { color: var(--leise); width: 3rem; }
-
-@media (max-width: 640px) {
-  html { font-size: 13px; }
-  .serie { margin-top: 4.5rem; }
-  .quelle pre { font-size: 0.9em; }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
-/* ---------------------------------------------------------------- eine Bildschirmseite, kein Scrollen
-   Kopf, Buehne (nimmt den Rest), Bildzeile, unterer Bereich fester Hoehe. Im unteren Bereich steht entweder
-   der Text zum Werk, die Regler oder der Satz zur Regel; die Buehne aendert ihre Groesse dabei nicht. */
-:root { --unten: 15rem; }
-html { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
-body { height: 100%; display: flex; flex-direction: column; }
-header { width: 100%; max-width: 40rem; flex: none; padding: 1rem 0 0.6rem; }
-main { flex: 1; min-height: 0; width: 100%; max-width: 40rem; display: flex; flex-direction: column; }
-article { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
-.werk, article .werk { flex: 1; min-height: 0; max-width: none; margin: 0; display: flex; flex-direction: column; }
-.buehne { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
-.werk canvas { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); aspect-ratio: auto; touch-action: none; }
-figcaption { flex: none; }
-.unten { flex: none; height: var(--unten); padding: 1rem 0 0.6rem; overflow-x: hidden; overflow-y: auto; }
-.unten p { margin: 0 0 0.8rem; }
-.quelle { max-width: none; margin: 0; }
-.regler { padding-top: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .unten > * { animation: hoch 0.22s ease-out; }
-  @keyframes hoch { from { transform: translateY(1.2rem); opacity: 0; } }
-}
-@media (min-width: 641px) { :root { --unten: 11rem; } }
-/* ---------------------------------------------------------------- Bedienelemente der Bildzeile
-   Umschalter und Regler-Knopf: feiner Rahmen, leicht gerundet, gefuellt heisst gewaehlt oder offen.
-   Pfeile ohne Rahmen, aber mit grosser Tippflaeche. */
-figcaption { align-items: center; gap: 0.5rem 1rem; }
-.wahl { gap: 0; }
-.wahl button, .wahl button:first-child { width: 44px; height: 40px; margin: 0; padding: 0; font-size: 1.5rem; line-height: 1; color: var(--tinte); }
-.wahl button:first-child { margin-left: -12px; }
-.wahl span { margin-left: 0.3rem; }
-.schalter { margin-left: auto; align-items: center; gap: 0.7rem; }
-.ansicht { display: inline-flex; border: 1px solid var(--knopf); border-radius: 2px; overflow: hidden; }
-.ansicht button, .schalter .auf { height: 28px; padding: 0 0.6rem; color: var(--knopf); }
-.schalter .auf { height: 30px; border: 1px solid var(--knopf); border-radius: 2px; }
-.ansicht button[aria-pressed="true"], .schalter .auf[aria-expanded="true"] { background: var(--knopf); color: var(--papier); text-decoration: none; }
-.wahl button:hover, .ansicht button:hover, .schalter .auf:hover { text-decoration: none; }
-@media (hover: hover) {
-  .wahl button:hover { color: var(--leise); }
-  .ansicht button[aria-pressed="false"]:hover, .schalter .auf[aria-expanded="false"]:hover { background: color-mix(in srgb, var(--knopf) 10%, transparent); }
-}
-@media (max-width: 640px) { .schalter { width: 100%; margin-left: 0; justify-content: space-between; } }
 @media (orientation: landscape) and (max-height: 520px) {   /* Telefon quer: Buehne links, alles andere rechts */
   .werk, article .werk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.5rem; }
   .buehne { grid-row: 1 / 3; }
-  .unten { height: auto; }
+  .unten { height: auto; min-height: 0; }
   .regler { grid-template-columns: 1fr 1fr; gap: 0.2rem 1.5rem; }
 }
+@media (max-width: 640px) {
+  .regler { grid-template-columns: 1fr 1fr; gap: 0.2rem 1.5rem; }
+  .regler input { height: 1.8rem; }
+  .regler .zeile { min-height: 1.8rem; }
+}
 
-/* Kopfzeile: Titel links, Seiten rechts */
-header nav { display: flex; gap: 1.3rem; }
-header nav a { color: var(--leise); }
-header nav a[aria-current="page"], header .titel { color: var(--tinte); }
-/* Textseiten (about) duerfen scrollen */
+/* ---------------------------------------------------------------- Textseiten (about) duerfen scrollen */
 html.frei { height: auto; overflow: auto; }
 html.frei body { height: auto; min-height: 100dvh; }
 html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter sein als der Text */
@@ -146,81 +124,21 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 /* klassischer Blogbeitrag: Text in einer mittigen Spalte, Bilder duerfen breiter sein und stehen ebenfalls mittig */
 .seite p, .seite h2 { max-width: 40rem; margin: 0 auto 1.1rem; }
 .seite h2 { font: inherit; color: var(--leise); margin-top: 2.5rem; }
-/* Bilder und Videos als Unterbrechung in voller Breite der Spalte, am Telefon bis an den Rand */
+/* Bilder und Videos als Unterbrechung in voller Breite der Spalte, am Telefon bis an den Rand; Hochformate nie hoeher als der Schirm */
 .seite figure { max-width: 52rem; margin: 2.2rem auto; }
-.seite figure img, .seite figure video { display: block; width: 100%; height: auto; }
+.seite figure img, .seite figure video { display: block; height: auto; max-height: 88dvh; width: auto; max-width: 100%; margin-inline: auto; }
 .seite figcaption { display: block; padding-top: 0.5rem; color: var(--leise); }
-.seite figure img, .seite figure video { max-height: 88dvh; width: auto; max-width: 100%; margin-inline: auto; }   /* Hochformate nie hoeher als der Schirm */
 .seite .reihe { display: flex; gap: 0.6rem; max-width: 52rem; margin: 2.2rem auto; align-items: flex-start; }   /* je figure flex = Breite / Hoehe (baue_artefakt.py): alle Bilder einer Reihe gleich hoch */
 .seite .reihe figure { margin: 0; max-width: none; min-width: 0; flex-basis: 0; }
 .seite .reihe figure img, .seite .reihe figure video { width: 100%; max-height: none; }
+/* Zwei Bildzeilen direkt untereinander bilden ein Raster (2 x 2) */
+.seite .reihe:has(+ .reihe) { margin-bottom: 0.6rem; }
+.seite .reihe + .reihe { margin-top: 0.6rem; }
 @media (max-width: 640px) {
   .seite figure, .seite .reihe { margin-inline: -1.25rem; } .seite .reihe figure { margin-inline: 0; }
   .seite figure img, .seite figure video { width: 100%; max-height: none; }
   .seite figcaption { padding-inline: 1.25rem; }
 }
-.seite .blau { color: var(--blau); } .seite .rot { color: var(--rot); }
-
-/* Hinweis in der Mitte der Kopfzeile, solange die Seite im Aufbau ist. */
-header { gap: 0.6rem; }
-header .titel, header nav { flex: 1 1 0; }
-header nav { justify-content: flex-end; }
-
-/* ---------------------------------------------------------------- Bildzeile fest in zwei Zeilen (seit 2026-11-24)
-   Oben Pfeile und Name, darunter die Knoepfe. So verschiebt ein langer Name nichts; passt er nicht, wird er gekuerzt. */
-figcaption { flex-wrap: wrap; }
-.wahl { flex: 1 1 100%; min-width: 0; }
-.wahl span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.schalter { width: 100%; margin-left: 0; justify-content: space-between; }
-/* Text zum Werk: so hoch, wie der Schirm hergibt, nie scrollen. Ist er laenger, blendet er unten aus und der Knopf
-   "more" schiebt den ganzen Text ueber Bild und Bildzeile. */
-:root { --unten: 12.5rem; }                 /* gerade so hoch wie die Regler: ein Satz und die Quelle passen immer */
-@media (min-width: 641px) { :root { --unten: 11rem; } }
-@media (max-width: 640px) { .regler { gap: 0.2rem 1.5rem; } .regler input { height: 1.8rem; } .regler .zeile { min-height: 1.8rem; } }
-.werk { position: relative; }
-.unten { position: relative; }
-.unten.text { overflow: hidden; }
-.unten.text > .quelle { height: 100%; overflow: hidden; }
-.unten.lang > .quelle { -webkit-mask-image: linear-gradient(#000 55%, transparent 96%); mask-image: linear-gradient(#000 55%, transparent 96%); }
-.unten .mehr, .lese .zu { height: 30px; padding: 0 0.6rem; color: var(--knopf); background: var(--papier); border: 1px solid var(--knopf); border-radius: 2px; }
-.unten .mehr { position: absolute; right: 0; bottom: 0.6rem; }
-.unten .mehr:hover, .lese .zu:hover { text-decoration: none; }
-.lese { position: absolute; inset: 0; z-index: 2; background: var(--papier); overflow-y: auto; padding: 0.4rem 0 1rem; display: flex; flex-direction: column; gap: 1rem; }
-.lese .zu { align-self: flex-end; flex: none; position: sticky; top: 0; }
-.lese .quelle p { margin: 0 0 0.8rem; }
-@media (prefers-reduced-motion: no-preference) { .lese { animation: hoch 0.22s ease-out; } }
-@media (orientation: landscape) and (max-height: 520px) { .unten { height: auto; min-height: 0; } .lese { grid-column: 1 / 3; } }
-/* sehr schmale Schirme: die Kopfzeile bleibt einzeilig */
-header .titel, header nav a { white-space: nowrap; }
-@media (max-width: 359px) { header nav { gap: 0.7rem; } }
-
-/* Nummer in der Serie und Quadrat rechts neben dem Namen (seit 2026-11-24): gefuellt = dieses Blatt ist geplottet.
-   Das Quadrat steht auf der Grundlinie und ist so hoch wie die Ziffern (--ziffer, von zf.js in ganzen Pixeln gemessen). */
-.wahl .nr { flex: none; margin-left: 0.8rem; color: var(--leise); overflow: visible; }
-.marke { display: inline-block; flex: none; width: var(--ziffer, 9px); height: var(--ziffer, 9px); box-sizing: border-box; border: 1px solid var(--knopf); vertical-align: baseline; }
-.marke.da { background: var(--knopf); }
-.stand .marke { margin-right: 0.6em; border-color: var(--leise); }
-.stand .marke.da { background: var(--leise); }
-.quelle p.stand { margin-bottom: 0; }
-/* Seit 2026-11-27 steht je Werk nur noch der Nachweis (bis drei Zeilen), der Hinweis zur Formel und der Stand: enger setzen. */
-.unten .quelle p { margin: 0 0 0.5rem; }
-
-/* ---------------------------------------------------------------- das Papier (seit 2026-11-29, Entwurf): hinter der Quellenzeile steht "show paper".
-   Ein Blatt kommt von unten hoch, nicht bis ganz oben, mit Schatten; es zeigt nur die Seiten der Publikation und scrollt in sich (papier.js). */
-.quelle .zeig { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--leise); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; white-space: nowrap; }
-.quelle .zeig:hover { color: var(--tinte); }
-.papier { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0 auto; width: min(100% - 16px, 44rem); height: 78%; display: flex; flex-direction: column;
-  background: #fff; border: 1px solid color-mix(in srgb, var(--knopf) 22%, transparent); border-bottom: 0; border-radius: 6px 6px 0 0;
-  box-shadow: 0 -6px 28px rgba(20, 20, 24, 0.10), 0 -1px 3px rgba(20, 20, 24, 0.05); transform: translateY(104%); visibility: hidden;
-  transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.34s; }
-.papier.offen { transform: none; visibility: visible; transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.papier.zieht { transition: none; }
-.papier .griff { flex: none; position: relative; width: 100%; height: 26px; background: none; border: 0; cursor: grab; touch-action: none; }
-.papier .griff i { position: absolute; left: 50%; top: 50%; width: 40px; height: 4px; margin: -2px 0 0 -20px; border-radius: 2px; background: color-mix(in srgb, var(--knopf) 35%, transparent); }
-.papier .inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 1.5rem; }
-.papier .inhalt figure { margin: 0 0 8px; }
-.papier .inhalt img { display: block; width: 100%; height: auto; }
-@media (prefers-reduced-motion: reduce) { .papier, .papier.offen { transition: none; } }
 
 /* About: zwei Plakate an derselben Wand (plakate.js, Szene aus Blender) */
 .seite .plakate .buehne { position: relative; aspect-ratio: 16 / 9; background: var(--papier); touch-action: pan-y; outline-offset: 3px; }
@@ -240,30 +158,37 @@ header .titel, header nav a { white-space: nowrap; }
 .seite .beispiel figcaption .nr { color: var(--leise); }
 .seite .beispiel .schalter { flex-basis: 100%; margin-left: 0; justify-content: space-between; }
 @media (max-width: 640px) { .seite .beispiel { margin-inline: 0; } .seite .beispiel figcaption { padding-inline: 0; } }
-/* Zwei Bildzeilen direkt untereinander bilden ein Raster (2 x 2) */
-.seite .reihe:has(+ .reihe) { margin-bottom: 0.6rem; }
-.seite .reihe + .reihe { margin-top: 0.6rem; }
 
-/* ---------------------------------------------------------------- Knopf "ar" (ar.js, seit 2026-12-12): wie "controls", steht direkt davor.
-   Nur wo es einen AR-Weg gibt; der Hinweis erscheint ueber dem unteren Rand der Buehne. */
-.schalter .ar { height: 30px; padding: 0 0.6rem; margin-left: auto; color: var(--knopf); border: 1px solid var(--knopf); border-radius: 2px; }
-.schalter .ar:hover { text-decoration: none; }
-@media (hover: hover) { .schalter .ar:hover { background: color-mix(in srgb, var(--knopf) 10%, transparent); } }
-.buehne { position: relative; }
+/* ---------------------------------------------------------------- das Papier (papier.js): hinter der Quellenzeile steht "show paper".
+   Ein Blatt kommt von unten hoch, nicht bis ganz oben, mit Schatten; es zeigt nur die Seiten der Publikation und scrollt in sich. */
+.quelle .zeig { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--leise); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; white-space: nowrap; }
+.quelle .zeig:hover { color: var(--tinte); }
+.papier { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0 auto; width: min(100% - 16px, 44rem); height: 78%; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid color-mix(in srgb, var(--knopf) 22%, transparent); border-bottom: 0; border-radius: 6px 6px 0 0;
+  box-shadow: 0 -6px 28px rgba(20, 20, 24, 0.10), 0 -1px 3px rgba(20, 20, 24, 0.05); transform: translateY(104%); visibility: hidden;
+  transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.34s; }
+.papier.offen { transform: none; visibility: visible; transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.papier.zieht { transition: none; }
+.papier .griff { flex: none; position: relative; width: 100%; height: 26px; background: none; border: 0; cursor: grab; touch-action: none; }
+.papier .griff i { position: absolute; left: 50%; top: 50%; width: 40px; height: 4px; margin: -2px 0 0 -20px; border-radius: 2px; background: color-mix(in srgb, var(--knopf) 35%, transparent); }
+.papier .inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 1.5rem; }
+.papier .inhalt figure { margin: 0 0 8px; }
+.papier .inhalt img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) { .papier, .papier.offen { transition: none; } }
+
+/* ---------------------------------------------------------------- Warten: AR-Modell laedt (ar.js), Netz wird gerechnet (zf.js, erst nach 0.4 s).
+   Ein kurzer Strich laeuft hin und her; der Knopf behaelt seine Breite. Der Hinweis von ar.js erscheint ueber dem unteren Rand der Buehne. */
 .arhinweis { position: absolute; left: 0; right: 0; bottom: 0.4rem; z-index: 3; margin: 0 auto; max-width: 26rem; padding: 0.5rem 0.7rem;
   background: var(--papier); color: var(--tinte); border: 1px solid var(--knopf); border-radius: 2px; cursor: pointer; }
-/* Knopf "ar" laedt (ar.js): ein kurzer Strich laeuft unter dem Wort hin und her, die Breite bleibt. */
-.schalter .ar { position: relative; overflow: hidden; }
 .schalter .ar.laedt { color: var(--leise); cursor: progress; }
 .schalter .ar.laedt::after { content: ""; position: absolute; left: 0; bottom: 3px; width: 40%; height: 1px; background: var(--knopf); animation: arladen 0.9s ease-in-out infinite alternate; }
 @keyframes arladen { from { transform: translateX(0); } to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { .schalter .ar.laedt::after { animation: none; width: 100%; opacity: 0.5; } }
-/* Das Netz einer Flaeche wird noch gerechnet (zf.js, seit 2026-12-12; erst nach 0.4 s): derselbe kurze Strich mitten in der Buehne. */
 .buehne.rechnet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2rem; margin-left: -1rem; height: 1px; background: var(--knopf); pointer-events: none; animation: rechnet 0.9s ease-in-out infinite alternate; }
 @keyframes rechnet { from { transform: translateX(-1.5rem); } to { transform: translateX(1.5rem); } }
 @media (prefers-reduced-motion: reduce) { .buehne.rechnet::after { animation: none; opacity: 0.5; } }
 
-/* Das echte Blatt gross (druck.js, seit 2026-12-13). Grund = die Wand der Ansicht framed. */
+/* ---------------------------------------------------------------- das echte Blatt gross (druck.js). Grund = die Wand der Ansicht framed. */
 .werk canvas[data-druck] { cursor: zoom-in; touch-action: pan-y; }
 .druck { position: fixed; inset: 0; z-index: 60; background: rgba(225, 224, 219, 0); transition: background 0.5s ease; touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .druck.da { background: rgba(225, 224, 219, 1); }

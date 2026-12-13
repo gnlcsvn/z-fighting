@@ -1,7 +1,7 @@
 /* Die Seite der Publikation zum Werk: hinter der Quellenzeile steht "show paper". Ein Blatt kommt von unten hoch (nicht bis
    ganz oben, mit Schatten), zeigt nur die Seiten und scrollt in sich. Schliessen: am Griff nach unten ziehen, auf den Griff
-   oder neben das Blatt tippen, Escape. Seit 2026-11-29, Entwurf.
-   Braucht window.AUSWAHL.papier (auswahl.js) und die Bilder in papier/<id>_a.jpg (Abbildung), papier/<id>_f.jpg (Formel).
+   oder neben das Blatt tippen, Escape; beim Wechsel des Werks geht es ebenfalls zu.
+   Braucht window.AUSWAHL.papier (auswahl.js) und die Bilder in papier/<id>_a.webp (Abbildung), papier/<id>_f.webp (Formel).
    Laeuft nach zf.js. Fehlen die Angaben, gibt es keinen Knopf. */
 (function () {
   "use strict";
@@ -33,7 +33,7 @@
 
   Array.prototype.forEach.call(figs, function (fig) {
     var id = fig.getAttribute("data-form"); if (!P[id] || !P[id].length) return;
-    var art = fig.closest("article"), q = art && (art.querySelector(".unten .quelle p:not(.stand)") || art.querySelector(".quelle p:not(.stand)")); if (!q) return;   // zf.js legt eine zweite, versteckte Kopie des Textes an (.lese)
+    var art = fig.closest("article"), q = art && art.querySelector(".quelle p:not(.stand)"); if (!q) return;
     var k = el("button", "show paper", "zeig"); k.type = "button"; k.setAttribute("aria-controls", "papier"); k.setAttribute("aria-expanded", "false");
     k.addEventListener("click", function (e) { e.stopPropagation(); auf(id, k); });
     q.appendChild(document.createTextNode(" ")); q.appendChild(k); knoepfe.push(k);
@@ -50,8 +50,8 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") zu(); });
   var main = document.querySelector("main");                              // beim Wechsel des Werks geht das Blatt zu
   var geladen = {};                                                        // die Seiten des gezeigten Werks schon im Hintergrund holen, damit das Blatt sofort da ist
-  // Seit 2026-12-12 (Netz): erst wenn das Werk 1.5 s zu sehen ist und sein Bild hat. Vorher holte jeder Wechsel sofort beide Seiten
-  // (zusammen 80 bis 280 KB), auch beim schnellen Durchblaettern, und beim Laden liefen sie neben den Skripten fuer das erste Bild.
+  // Erst wenn das Werk 1.5 s zu sehen ist und sein Bild hat: so laden sie nicht beim schnellen Durchblaettern und nicht neben den
+  // Skripten fuer das erste Bild.
   var vorabZeit = 0;
   function vorab() {
     var f = document.querySelector("main article:not([hidden]) figure.werk"), id = f && f.getAttribute("data-form");

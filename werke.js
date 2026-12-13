@@ -1,16 +1,15 @@
 /* Baut je ausgewaehlter Flaeche einen <article>. Laeuft vor zf.js.
    Braucht window.KANDIDATEN (flaechen.js, ohne Notizen) und window.AUSWAHL (auswahl.js).
-   TEXTE seit 2026-11-27: kein beschreibender Satz mehr. Je Werk [Nachweis, Hinweis zur Formel]. Der Nachweis nennt ein
-   Dokument, in dem man die Flaeche trifft (Seite geprueft), abgelegt in zfighting/quellen/belege/NN_<id>/. Der Hinweis nennt,
-   woher die gezeichnete Formel stammt, wenn sie nicht im selben Dokument steht. Die alten Saetze liegen in
-   werke_mit_saetzen_2026-11-24.js.bak und im Git-Repo. */
+   TEXTE: je Werk [Nachweis, Hinweis zur Formel (leer, solange beides in derselben Publikation steht)]. Der Nachweis nennt die
+   eine Publikation, die Abbildung und Formel druckt (zfighting/serie/serie.json).
+   Auf der About-Seite (Platzhalter <div data-werk="id">) baut es nur die Werke, die dort stehen. */
 (function () {
   "use strict";
   var K = window.KANDIDATEN || [], A = window.AUSWAHL || { ids: [], sicht: {} }, nach = {}, main = document.querySelector("main");
   var platz = {};                                                     // About-Seite: nur einzelne Werke, je an <div data-werk="id">
   document.querySelectorAll("[data-werk]").forEach(function (z) { platz[z.getAttribute("data-werk")] = z; });
   var nurPlatz = Object.keys(platz).length > 0;
-  var TEXTE = {   // seit 2026-11-29: je Werk die eine Publikation, die Abbildung und Formel druckt (zfighting/serie/serie.json)
+  var TEXTE = {
     klein: ["G. Franzoni, The Klein bottle in its classical shape, 2009, fig. 1 and eq. 1."],
     eversion: ["A. Bednorz, W. Bednorz, Analytic sphere eversion using ruled surfaces, 2019, fig. 1 and eq. 1."],
     lorenz: ["E. N. Lorenz, Deterministic Nonperiodic Flow, J. Atmos. Sci. 20, 1963, fig. 2 and eqs. 25–27."],

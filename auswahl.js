@@ -1,14 +1,14 @@
-/* Die Serie Z-Fighting: 15 Flaechen, Stand 2026-11-29. Quelle: zfighting/serie/serie.json und einstellungen.json.
-   ids: Reihenfolge = Nummer in der Serie. Sobald ein Blatt existiert, die Reihenfolge nicht mehr aendern.
+/* Die Serie Z-Fighting: 15 Flaechen. Quelle: zfighting/serie/serie.json und einstellungen.json.
+   ids: Reihenfolge = Nummer in der Serie. Die Blaetter existieren: die Reihenfolge nicht mehr aendern.
    sicht: Blick je Blatt in Grad (az, el). kipp: copy rotated je Blatt in Grad. Beides von Gian-Luca gewaehlt.
    geplottet: ids der Flaechen, deren Blatt es in echt gibt.
-   papier: welche Seiten der Publikation es je Flaeche gibt (papier/<id>_a.jpg = Abbildung, _f.jpg = Formel).
-   Die alte Auswahl mit 25 Flaechen liegt in auswahl_alte_25_2026-11-29.js.bak. */
+   drucke: Ordner mit den Fotos der echten Blaetter (Ansicht framed, druck.js); leer = framed zeichnet das Blatt.
+   papier: welche Seiten der Publikation es je Flaeche gibt (papier/<id>_a.webp = Abbildung, _f.webp = Formel). */
 window.AUSWAHL = {
   stand: "2026-11-29",
   ids: ["klein", "eversion", "lorenz", "boy_closed_bednorz", "klein_bottle_dumbbell", "enneper2", "scherk1", "helicoid", "dini", "superellipsoid", "cayley", "richmond", "trinoid", "togliatti", "sarti_dodecic"],
-  geplottet: ["klein", "eversion", "lorenz", "boy_closed_bednorz", "klein_bottle_dumbbell", "enneper2", "scherk1", "helicoid", "dini", "superellipsoid", "cayley", "richmond", "trinoid", "togliatti", "sarti_dodecic"],   // Stand 2026-12-09: alle 15
-  drucke: "drucke/",   // seit 2026-12-13 (Entwurf): Fotos der echten Blaetter fuer die Ansicht framed; leer lassen = wie bisher gezeichnet
+  geplottet: ["klein", "eversion", "lorenz", "boy_closed_bednorz", "klein_bottle_dumbbell", "enneper2", "scherk1", "helicoid", "dini", "superellipsoid", "cayley", "richmond", "trinoid", "togliatti", "sarti_dodecic"],   // alle 15 (2026-12-09)
+  drucke: "drucke/",
   sicht: {
     klein: [5.2, 28.2],
     eversion: [192.6, 21.8],
