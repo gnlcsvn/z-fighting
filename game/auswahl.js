@@ -8,6 +8,7 @@ window.AUSWAHL = {
   stand: "2026-11-29",
   ids: ["klein", "eversion", "lorenz", "boy_closed_bednorz", "klein_bottle_dumbbell", "enneper2", "scherk1", "helicoid", "dini", "superellipsoid", "cayley", "richmond", "trinoid", "togliatti", "sarti_dodecic"],
   geplottet: ["klein", "eversion", "lorenz", "boy_closed_bednorz", "klein_bottle_dumbbell", "enneper2", "scherk1", "helicoid", "dini", "superellipsoid", "cayley", "richmond", "trinoid", "togliatti", "sarti_dodecic"],   // Stand 2026-12-09: alle 15
+  drucke: "drucke/",   // seit 2026-12-13 (Entwurf): Fotos der echten Blaetter fuer die Ansicht framed; leer lassen = wie bisher gezeichnet
   sicht: {
     klein: [5.2, 28.2],
     eversion: [192.6, 21.8],

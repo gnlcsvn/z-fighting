@@ -399,6 +399,17 @@
     // Das Blatt gerahmt, wie zfighting/plot3d_farbe/zfighting_bild.py (hoch) und wie im Kandidaten-Werkzeug. Masse in mm:
     // Rahmen 330, Profil 8, Fenster 190, Bildpunkt 1.05; Motiv mittig im Fenster, hoechstens 158 x 150; SAVINO fest links unten.
     // Gerechnet wird in ergebnis (zwei feste Raster, RAHMEN_N1 und RAHMEN_N2), hier nur gezeichnet.
+    // Foto des echten Blatts (drucke/<id>.webp = das Fenster 190 x 190 mm aus dem Master). Geladen erst, wenn framed es braucht.
+    var foto = null, fotoDa = false;
+    function wieGeplottet() {
+      var A = window.AUSWAHL, kp = A && A.kipp && A.kipp[name];
+      return !!(A && A.drucke && A.geplottet && A.geplottet.indexOf(name) >= 0 && st.az === AZ0 && st.el === EL0 &&
+        alle.bits === START.bits && alle.hub === START.hub && alle.fein === START.fein && alle.kopie === START.kopie && Math.abs(alle.kipp - (kp == null ? START.kipp : kp)) < 1e-9);
+    }
+    function druck() {
+      if (!foto) { foto = new Image(); foto.onload = function () { fotoDa = true; gemalt = null; bild(); }; foto.src = window.AUSWAHL.drucke + name + ".webp"; }
+      return fotoDa;
+    }
     function zeichneRahmen(team, k) {
       var B = cv.width, wand = 18, q = B / (MM.rahmen + 2 * wand), o = wand * q, i, j, a, an;
       function mm(v) { return o + v * q; }
@@ -411,6 +422,11 @@
       ctx.fillStyle = "#ffffff"; ctx.fillRect(mm(f0 - 1.4), mm(f0 - 1.4), fq + 2.8 * q, fq + 2.8 * q);  // Schraegschnitt
       ctx.fillStyle = "#cfcdc6"; ctx.fillRect(mm(f0), mm(f0), fq, fq);                                  // Schatten der Kante
       ctx.fillStyle = "#f3f2ed"; ctx.fillRect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q);  // Blatt
+      if (wieGeplottet() && druck()) {                                 // seit 2026-12-13: steht alles wie geplottet, liegt das Foto des echten Blatts im Fenster
+        ctx.save(); ctx.beginPath(); ctx.rect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q); ctx.clip();
+        ctx.imageSmoothingQuality = "high"; ctx.drawImage(foto, mm(f0), mm(f0), fq, fq); ctx.restore();
+        return;
+      }
       if (!k) return;
       var N2 = RAHMEN_N2;
       var px = MM.px, x0 = f0 + (MM.fenster - k.b * px) / 2, y0 = f0 + (MM.fenster - k.h * px) / 2, c = px * q;
@@ -467,11 +483,13 @@
     }
     function zeichne(e, a) {
       if (a.modus === "rahmen") zeichneRahmen(e.team, e.k); else if (a.modus === "3d") zeichne3d(e.rgba, a.n); else zeichneStriche(e.team, a.n);
+      var zeigt = a.modus === "rahmen" && fotoDa && wieGeplottet();     // druck.js oeffnet das Blatt gross, solange das Foto im Rahmen liegt
+      if (zeigt !== cv.hasAttribute("data-druck")) { if (zeigt) { cv.setAttribute("data-druck", ""); cv.dispatchEvent(new CustomEvent("zfdruck", { bubbles: true })); } else cv.removeAttribute("data-druck"); }
     }
     // Ein Bild je Anzeigetakt. Hat sich seit dem letzten Bild nichts geaendert (Blick, Regler, Ansicht, Groesse), bleibt es stehen.
     // Mit Worker: hoechstens ein Auftrag zur Zeit; was sich waehrenddessen aendert, kommt mit dem naechsten Auftrag.
     var offen = false, laeuft = false, gemalt = null, hinweis = 0;
-    function lage(a) { return [a.modus, a.az, a.el, a.n, a.bits, a.kipp, a.hub, a.fein, a.kopie, cv.width].join(" "); }
+    function lage(a) { return [a.modus, a.az, a.el, a.n, a.bits, a.kipp, a.hub, a.fein, a.kopie, cv.width, fotoDa].join(" "); }
     function bild() { if (offen || !cv.clientWidth) return; offen = true; requestAnimationFrame(male); }
     function male() {
       offen = false;
@@ -504,6 +522,7 @@
     });
     cv.addEventListener("pointermove", function (e) {
       if (!zieh) return;
+      if (st.modus === "rahmen" && !zieh.los) { if (Math.hypot(e.clientX - zieh.x, e.clientY - zieh.y) < 7) return; zieh.los = true; }   // ein Tippen aufs gerahmte Blatt dreht nicht
       var k = 3.2 / cv.clientWidth;
       st.az = zieh.az - (e.clientX - zieh.x) * k;
       st.el = Math.max(-1.45, Math.min(1.45, zieh.el + (e.clientY - zieh.y) * k));
