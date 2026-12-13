@@ -346,7 +346,7 @@
     // Rahmen 330, Profil 8, Fenster 190, Bildpunkt 1.05; Motiv mittig im Fenster, hoechstens 158 x 150; SAVINO fest links unten.
     // Gerechnet wird in ergebnis (zwei feste Raster, RAHMEN_N1 und RAHMEN_N2), hier nur gezeichnet.
     // Ist das Blatt geplottet, liegt im Fenster das Foto des echten Blatts (drucke/<id>.webp = das Fenster 190 x 190 mm aus dem
-    // Master), geladen erst, wenn framed es braucht; bis es da ist, die Zeichnung. Blick und Regler wirken dort nicht.
+    // Master), geladen kurz nach dem Wechsel auf das Werk; bis es da ist, das leere Blatt. Blick und Regler wirken dort nicht.
     var foto = null, fotoDa = false;
     function wieGeplottet() {
       var A = window.AUSWAHL;
@@ -373,6 +373,7 @@
         ctx.imageSmoothingQuality = "high"; ctx.drawImage(foto, mm(f0), mm(f0), fq, fq); ctx.restore();
         return;
       }
+      if (wieGeplottet()) return;                                      // Foto noch unterwegs: leeres Blatt, nie die gerechnete Zeichnung
       if (!k) return;
       var N2 = RAHMEN_N2;
       var px = MM.px, x0 = f0 + (MM.fenster - k.b * px) / 2, y0 = f0 + (MM.fenster - k.h * px) / 2, c = px * q;
@@ -503,6 +504,7 @@
       neustart: function () { laeuft = false; gemalt = null; clearTimeout(hinweis); if (buehne) buehne.classList.remove("rechnet"); bild(); },   // Rueckfall in den Hauptablauf
       vorab: function () { if (!RECHNER) return; RECHNER.vorab(auftrag(kippVon(name))); },   // mit dem copy rotated, das das Werk beim Zeigen bekommt
       fertig: function () { return gemalt !== null && !laeuft && !offen; },
+      foto: function () { if (wieGeplottet()) druck(); },                // Foto fuer framed vorab holen
       bereit: function () { return new Promise(function (r) { (function p() { if (!offen && !laeuft && (!cv.clientWidth || lage(auftrag()) === gemalt)) r(); else setTimeout(p, 10); })(); }); } });   // fuer Pruefungen: das Bild zum jetzigen Stand ist gezeichnet
     groesse();
   }
@@ -542,7 +544,10 @@
     if (fokus) { var kn = blaetter[k].art.querySelectorAll(".wahl button")[fokus > 0 ? 1 : 0]; if (kn) kn.focus(); }
     try { if (location.hash !== "#" + blaetter[k].name) history.replaceState(null, "", "#" + blaetter[k].name); } catch (e) {}
     vorab(k);
+    clearTimeout(fotoZeit);                                              // Foto des Blatts vorab, damit framed es sofort hat (nur Hauptseite)
+    if (blaetter.length > 1) fotoZeit = setTimeout(function () { var w = werkNamens(blaetter[k].name); if (w && w.foto) w.foto(); }, 400);
   }
+  var fotoZeit = 0;
   // Netze der Nachbarn im Voraus: erst wenn das gezeigte Werk sein Bild hat, dann das naechste und das vorige.
   var vorabZeit = 0;
   function werkNamens(n) { for (var j = 0; j < werke.length; j++) if (werke[j].name === n) return werke[j]; return null; }
