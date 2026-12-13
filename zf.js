@@ -403,8 +403,7 @@
     var foto = null, fotoDa = false;
     function wieGeplottet() {
       var A = window.AUSWAHL, kp = A && A.kipp && A.kipp[name];
-      return !!(A && A.drucke && A.geplottet && A.geplottet.indexOf(name) >= 0 && st.az === AZ0 && st.el === EL0 &&
-        alle.bits === START.bits && alle.hub === START.hub && alle.fein === START.fein && alle.kopie === START.kopie && Math.abs(alle.kipp - (kp == null ? START.kipp : kp)) < 1e-9);
+      return !!(A && A.drucke && A.geplottet && A.geplottet.indexOf(name) >= 0);   // seit 2026-12-13: framed zeigt nur noch das echte Blatt, Blick und Regler wirken dort nicht
     }
     function druck() {
       if (!foto) { foto = new Image(); foto.onload = function () { fotoDa = true; gemalt = null; bild(); }; foto.src = window.AUSWAHL.drucke + name + ".webp"; }
@@ -517,6 +516,7 @@
     // Bedienung
     var zieh = null;
     cv.addEventListener("pointerdown", function (e) {
+      if (st.modus === "rahmen") return;                               // das gerahmte Blatt dreht nicht
       zieh = { x: e.clientX, y: e.clientY, az: st.az, el: st.el }; st.auto = false;
       cv.setPointerCapture(e.pointerId); cv.classList.add("zieht");
     });
@@ -533,7 +533,7 @@
     cv.tabIndex = 0;
     cv.addEventListener("keydown", function (e) {
       var d = { ArrowLeft: [0.05, 0], ArrowRight: [-0.05, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[e.key];
-      if (!d) return;
+      if (!d || st.modus === "rahmen") return;
       e.preventDefault(); st.az += d[0]; st.el = Math.max(-1.45, Math.min(1.45, st.el + d[1])); bild();
     });
     var knoepfe = fig.querySelectorAll("[data-modus]");
