@@ -545,7 +545,7 @@
     try { if (location.hash !== "#" + blaetter[k].name) history.replaceState(null, "", "#" + blaetter[k].name); } catch (e) {}
     vorab(k);
     clearTimeout(fotoZeit);                                              // Foto des Blatts vorab, damit framed es sofort hat (nur Hauptseite)
-    if (blaetter.length > 1) fotoZeit = setTimeout(function () { var w = werkNamens(blaetter[k].name); if (w && w.foto) w.foto(); }, 400);
+    if (blaetter.length > 1) fotoZeit = setTimeout(function () { [0, 1, -1].forEach(function (d) { var w = werkNamens(blaetter[(k + d + blaetter.length) % blaetter.length].name); if (w && w.foto) w.foto(); }); }, 400);   // auch die Nachbarn: in framed blaettert man durch
   }
   var fotoZeit = 0;
   // Netze der Nachbarn im Voraus: erst wenn das gezeigte Werk sein Bild hat, dann das naechste und das vorige.
