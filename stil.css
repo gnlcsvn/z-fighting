@@ -270,7 +270,7 @@ header .titel, header nav a { white-space: nowrap; }
 .druck.geht { transition-duration: 0.45s; pointer-events: none; }
 .druck img { position: absolute; display: block; max-width: none; transform-origin: 0 0; will-change: transform, clip-path; cursor: zoom-in; -webkit-user-drag: none; }
 .druck.nah img { cursor: grab; }
-.druck-zu { position: absolute; top: 0.6rem; right: 0.9rem; height: 30px; padding: 0 0.6rem; border: 1px solid var(--knopf); border-radius: 2px; background: var(--papier); color: var(--knopf); font: inherit; cursor: pointer; opacity: 0; transition: opacity 0.3s ease 0.25s; }
+.druck-zu { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--knopf); font: inherit; font-size: 1.5rem; line-height: 44px; text-align: center; cursor: pointer; opacity: 0; transition: opacity 0.3s ease 0.25s; }
 .druck.da .druck-zu { opacity: 1; }
 .druck.geht .druck-zu { opacity: 0; transition-delay: 0s; }
 @media (prefers-reduced-motion: reduce) { .druck, .druck-zu { transition: none; } }

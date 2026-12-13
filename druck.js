@@ -44,9 +44,9 @@
     if (!bild.complete || !bild.naturalWidth) { bild.addEventListener("load", function () { if (!offen && cv.hasAttribute("data-druck")) oeffne(cv, tasten); }, { once: true }); return; }
     var el = document.createElement("div"); el.className = "druck"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "print");
     var img = document.createElement("img"); img.alt = ""; img.draggable = false; img.src = bild.src;
-    var zu = document.createElement("button"); zu.type = "button"; zu.className = "druck-zu"; zu.textContent = "close";
+    var zu = document.createElement("button"); zu.type = "button"; zu.className = "druck-zu"; zu.textContent = "\u00d7"; zu.setAttribute("aria-label", "close");
     el.appendChild(img); el.appendChild(zu); document.body.appendChild(el);
-    var z = offen = { el: el, img: img, cv: cv, id: id, s: 1, x: 0, y: 0, nah: false, voll: false, zeiger: {}, zuletzt: tasten ? cv : null };
+    var z = offen = { el: el, img: img, cv: cv, id: id, s: 1, x: 0, y: 0, nah: false, voll: false, zug: null, zeiger: {}, zuletzt: tasten ? cv : null };
     masse(); stelle(start(), false);
     img.getBoundingClientRect();                                       // Anfangslage festhalten, dann gleiten
     el.classList.add("da"); stelle({ s: 1, x: 0, y: 0, klipp: 0 }, true);
@@ -115,13 +115,27 @@
       var o = z.zeiger[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
       if (d0 > 0) { stelle(um((e.clientX + o.x) / 2, (e.clientY + o.y) / 2, z.s * d1 / d0), false); z.nah = z.s > 1.001; z.el.classList.toggle("nah", z.nah); if (z.nah) voll(); }
       z.weg = 99;
-    } else if (z.s > 1.001) { stelle(klemme({ s: z.s, x: z.x + dx, y: z.y + dy, klipp: 0 }), false); }
+    } else if (z.s > 1.001 && !z.zug) { stelle(klemme({ s: z.s, x: z.x + dx, y: z.y + dy, klipp: 0 }), false); }
+    else {                                                             // das ganze Blatt wegziehen: es folgt dem Finger, wird etwas kleiner, der Grund gibt die Seite frei
+      var tx = e.clientX - p.x0, ty = e.clientY - p.y0, d = Math.hypot(tx, ty);
+      if (z.zug || d > 6) {
+        z.zug = d; var k = 1 - Math.min(0.22, d / 1400);
+        stelle({ s: k, x: tx + (1 - k) * z.W / 2, y: ty + (1 - k) * z.H / 2, klipp: 0 }, false);
+        z.el.style.transition = "none"; z.el.style.background = "rgba(225,224,219," + Math.max(0.25, 1 - d / 420) + ")";
+      }
+    }
     z.weg = Math.max(z.weg || 0, Math.hypot(e.clientX - p.x0, e.clientY - p.y0));
     p.x = e.clientX; p.y = e.clientY;
   }
   function oben(e) {
     var z = offen, p = z && z.zeiger[e.pointerId]; if (!p) return;
     delete z.zeiger[e.pointerId];
+    if (z.zug != null && !Object.keys(z.zeiger).length) {              // losgelassen: weit genug gezogen legt es zurueck in den Rahmen, sonst federt es in die Mitte
+      var weit = z.zug > Math.min(110, window.innerHeight * 0.14) && e.type !== "pointercancel"; z.zug = null;
+      z.el.style.transition = ""; z.el.style.background = "";
+      if (weit) schliesse(); else stelle({ s: 1, x: 0, y: 0, klipp: 0 }, true);
+      return;
+    }
     if (Object.keys(z.zeiger).length || e.type === "pointercancel" || z.weg > 6) return;
     if (p.aufBlatt) nah(!z.nah, e.clientX, e.clientY); else schliesse();
   }
