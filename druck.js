@@ -46,7 +46,11 @@
     var img = document.createElement("img"); img.alt = ""; img.draggable = false; img.src = bild.src;
     var zu = document.createElement("button"); zu.type = "button"; zu.className = "druck-zu"; zu.textContent = "\u00d7"; zu.setAttribute("aria-label", "close");
     var nr = (A.ids || []).indexOf(id) + 1, datei = (nr < 10 ? "0" : "") + nr + "_" + id, fuss = document.createElement("p"); fuss.className = "druck-fuss";
-    if (nr) fuss.innerHTML = 'full resolution: <a href="prints/' + datei + '.jpg" target="_blank" rel="noopener">jpg, 10 MB</a> <a href="https://github.com/gnlcsvn/z-fighting/releases/download/prints/' + datei + '.tif" rel="noopener">tiff, 67 MB</a>';
+    var form = window.ZFFORMEN && window.ZFFORMEN[id], zeile = function (klasse, text) { var e = document.createElement("span"); e.className = klasse; e.textContent = text; fuss.appendChild(e); return e; };
+    zeile("druck-name", (form && form.serie ? form.serie + "  " : "") + (form && form.kandidat ? form.kandidat.name : id));   // Bildunterschrift: Name, Material, Geraet
+    zeile("", "Pigma Micron 03 on Hahnem\u00fchle Bristol, 250 g/m\u00b2, A4");
+    zeile("", "plotted with an AxiDraw V3");
+    if (nr) zeile("druck-voll", "full resolution:").insertAdjacentHTML("beforeend", '<a href="prints/' + datei + '.jpg" target="_blank" rel="noopener">jpg, 10 MB</a> <a href="https://github.com/gnlcsvn/z-fighting/releases/download/prints/' + datei + '.tif" rel="noopener">tiff, 67 MB</a>');
     el.appendChild(img); el.appendChild(zu); el.appendChild(fuss); document.body.appendChild(el);
     var z = offen = { el: el, img: img, cv: cv, id: id, s: 1, x: 0, y: 0, nah: false, voll: false, zug: null, zeiger: {}, zuletzt: tasten ? cv : null };
     masse(); stelle(start(), false);
@@ -62,7 +66,7 @@
 
   // Grundlage: das Blatt eingepasst (W x H bei L, T). s, x, y beziehen sich darauf.
   function masse() {
-    var z = offen, vw = window.innerWidth, vh = window.innerHeight, m = vw < 640 ? 10 : 28, oben = vw < 640 ? 44 : 28, unten = 40;   // unten steht die Zeile zur vollen Aufloesung
+    var z = offen, vw = window.innerWidth, vh = window.innerHeight, m = vw < 640 ? 10 : 28, oben = vw < 640 ? 44 : 28, unten = (z.el.querySelector(".druck-fuss").offsetHeight || 40) + 6;   // unten steht die Bildunterschrift
     z.H = Math.min(vh - oben - unten, (vw - 2 * m) / (BL / BH)); z.W = z.H * BL / BH;
     z.L = (vw - z.W) / 2; z.T = oben + (vh - oben - unten - z.H) / 2;
     z.img.style.width = z.W + "px"; z.img.style.height = z.H + "px"; z.img.style.left = z.L + "px"; z.img.style.top = z.T + "px";

@@ -272,7 +272,10 @@ header .titel, header nav a { white-space: nowrap; }
 .druck.nah img { cursor: grab; }
 .druck-zu { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--knopf); font: inherit; font-size: 1.5rem; line-height: 44px; text-align: center; cursor: pointer; opacity: 0; transition: opacity 0.3s ease 0.25s; }
 .druck.da .druck-zu { opacity: 1; }
-.druck-fuss { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; height: 40px; line-height: 40px; text-align: center; font-size: 0.86rem; color: var(--leise); opacity: 0; transition: opacity 0.3s ease 0.25s; white-space: nowrap; }
+.druck-fuss { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 0.9rem 0.8rem; text-align: center; font-size: 0.86rem; line-height: 1.45; color: var(--leise); opacity: 0; transition: opacity 0.3s ease 0.25s; }
+.druck-fuss span { display: block; }
+.druck-fuss .druck-name { color: var(--tinte); white-space: pre; }
+.druck-fuss .druck-voll { margin-top: 0.35rem; }
 .druck-fuss a { color: var(--knopf); margin-left: 0.7em; text-decoration: underline; text-underline-offset: 3px; }
 .druck.da .druck-fuss { opacity: 1; }
 .druck.nah .druck-fuss, .druck.geht .druck-fuss { opacity: 0; transition-delay: 0s; pointer-events: none; }
