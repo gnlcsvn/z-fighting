@@ -96,7 +96,7 @@
   }
   function nachbarn() {                                                 // im Leerlauf die Daten der Nachbarn holen
     var i = ids.indexOf(st.id), n = ids.length; if (i < 0) return;
-    var los = function () { if (!st.rahmen || ids[i] !== st.id) return; hole(ids[(i + 1) % n]); hole(ids[(i - 1 + n) % n]); };
+    var los = function () { if (!st.rahmen || ids[i] !== st.id) return; hole(ids[(i + 1) % n]); hole(ids[(i - 1 + n) % n]); };   // Nachbarn erst in framed: im Speicher haelt sonst nur das gezeigte Blatt
     if (window.requestIdleCallback) requestIdleCallback(los, { timeout: 1500 }); else setTimeout(los, 300);
   }
   function home(L) { return { az: L.d.az * PI / 180, el: L.d.el * PI / 180 }; }
@@ -148,7 +148,7 @@
   // Vorbereiten im Leerlauf, sobald Bilder und Striche der geplotteten Lage da sind: Nachbarschaften (eigeneMenge) und einmal unsichtbar ein Modellbild
   // mit allen Strichen aus Proben (Sammelbild auf die Grafikkarte, Uebersetzung des Codes). Sonst stockt das erste gedrehte Bild.
   function vorbereite(L) {
-    if (L.bereitet || !bilderDa(L) || (!L.Sheim && helferAn() && !RH.fehler) || L.id !== st.id || !st.rahmen) return;
+    if (L.bereitet || !bilderDa(L) || (!L.Sheim && helferAn() && !RH.fehler) || L.id !== st.id || !(st.rahmen || st.vorab)) return;   // st.vorab: vorab.js laesst das gezeigte Blatt schon vor framed vorbereiten
     if (!L.Sheim && !helferAn() && !RH.fehler && RH.w) return;          // Helfer laeuft an: auf ihn warten
     L.bereitet = true;
     var los = function () {
@@ -642,8 +642,15 @@
       var foto = new Image(), los = function () { if (st.id === name && st.rahmen) { basis(foto); var L = hole(name); raeume(); vorbereite(L); if (fertig(L)) nachbarn(); } };
       foto.onload = foto.onerror = los; foto.src = A.drucke + name + ".webp";   // das Foto des Rahmens zuerst (zf.js hat es schon angefordert)
       if (foto.complete) los();
-    }
-    zeigeStand(); schmutz = true; lauf();
+    } else if (st.vorab && name) vorlaufSpaeter(name);
+    zeigeStand(); if (st.rahmen || warR) { schmutz = true; lauf(); }
+  }
+  // vorab.js (ZFECHT.vorlauf): ist echt.js schon geladen, aber framed nicht gewaehlt, werden Daten und Vorbereitung des gezeigten Blatts im Leerlauf geholt, damit
+  // das erste Ziehen sofort dreht. Erst 1.2 s nach dem Wechsel des Werks (beim schnellen Blaettern in 3d nicht jedes), nur das gezeigte Blatt.
+  var VZ = 0;
+  function vorlaufSpaeter(name) {
+    clearTimeout(VZ);
+    VZ = setTimeout(function () { if (st.id !== name || st.rahmen) return; var L = hole(name); raeume(); vorbereite(L); }, 1200);
   }
   // druck.js: das grosse Blatt ist offen (cv = Leinwand ueber dem Bild, bild = drucke/blatt/<id>.webp, el = das Blatt-Element, knopf = Rueckfahrt) oder zu (null)
   function grossAuf(o) {
@@ -733,6 +740,7 @@
     Z.melde = melde; Z.rahmen = rahmen; Z.zurueck = function () { if (st.rahmen) zurueck(); }; Z.gross = grossAuf; Z.grossNeu = grossNeu;
     Z.fasse = fasse; Z.ziehe = function (x, y, k) { if (zug && !zug.gestartet) { zug.gestartet = true; zug.x = zug.lx = x; zug.y = zug.ly = y; } ziehe(x, y, k); }; Z.lass = lass; Z.taste = taste; Z.TEXT = TEXT;
     Z.gedreht = gedrehtJetzt;
+    Z.vorlauf = function () { st.vorab = true; if (!st.rahmen && st.id) vorlaufSpaeter(st.id); };
     Z.pruef = pruef;
     if (Z.jetzt) melde(Z.jetzt.name, Z.jetzt.modus);
   };

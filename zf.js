@@ -203,11 +203,16 @@
   // echt_test.html); ohne das bleibt alles wie bisher. zf.js meldet Werk und Ansicht und laedt echt.js beim ersten framed (ZFECHT.quelle).
   var ECHT = window.ZFECHT || null, echtJetzt = { name: null, modus: "3d" };
   function echt() { return ECHT && ECHT.an ? ECHT : null; }
+  function echtLade() {                                                // echt.js holen (beim ersten framed, oder frueher von vorab.js, wenn es im Cache liegt)
+    if (!ECHT || ECHT.an || ECHT.laedt || !ECHT.quelle) return;
+    ECHT.laedt = true; var s = document.createElement("script"); s.src = ECHT.quelle; s.async = true; document.head.appendChild(s);
+  }
+  if (ECHT) ECHT.lade = echtLade;
   function echtMelde() {
     if (!ECHT) return;
     ECHT.jetzt = { name: echtJetzt.name, modus: echtJetzt.modus };
     if (ECHT.an) ECHT.melde(echtJetzt.name, echtJetzt.modus);
-    else if (echtJetzt.modus === "rahmen" && !ECHT.laedt && ECHT.quelle) { ECHT.laedt = true; var s = document.createElement("script"); s.src = ECHT.quelle; s.async = true; document.head.appendChild(s); }
+    else if (echtJetzt.modus === "rahmen") echtLade();
   }
 
   // ---------------------------------------------------------------- Regler (je Werk ein Feld, alle zeigen dieselben Werte)
@@ -279,7 +284,7 @@
     if (!window.Worker || !EIGEN || window.ZFOHNEWORKER) return null;
     var stempel = EIGEN.split("#")[0].split("?")[1], adresse;
     try { adresse = new URL("zfrechner.js" + (stempel ? "?" + stempel : ""), EIGEN).href; } catch (e) { return null; }
-    var bild, bau = null, bereit = false, nr = 0, rueck = {}, fertig = {}, unterwegs = {}, warten = {};
+    var bild, bau = null, bereit = false, nr = 0, rueck = {}, fertig = {}, unterwegs = {}, warten = {}, gross = {};   // gross: Bytes je Netz im Worker "bild" (fuer vorab.js)
     try { bild = new Worker(adresse); } catch (e) { return null; }
     try { bau = new Worker(adresse); } catch (e) { bau = null; }
     var weiter = function (key) { var l = warten[key] || []; delete warten[key]; l.forEach(function (f) { f(); }); };
@@ -289,9 +294,9 @@
     bild.onmessage = function (ev) {
       var m = ev.data;
       if (m.art === "bereit") bereit = true;
-      else if (m.art === "weg") delete fertig[m.key];
+      else if (m.art === "weg") { delete fertig[m.key]; delete gross[m.key]; }
       else if (m.art === "fehler") ohneRechner();
-      else if (m.art === "bild") { var f = rueck[m.nr]; delete rueck[m.nr]; fertig[m.key] = true; if (f) f(m.e); }
+      else if (m.art === "bild") { var f = rueck[m.nr]; delete rueck[m.nr]; fertig[m.key] = true; if (m.bytes) gross[m.key] = m.bytes; if (f) f(m.e); }
     };
     bild.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); ohneRechner(); };
     var stumm = setTimeout(function () { if (!bereit) ohneRechner(); }, 15000);   // meldet sich der Worker gar nicht: Rueckfall
@@ -302,6 +307,7 @@
         if (m.art !== "netz" || !unterwegs[m.key]) return;
         delete unterwegs[m.key];
         var M = m.M;
+        gross[m.key] = M.O.byteLength + M.K0.byteLength + M.K.byteLength + M.NORM[0].byteLength + M.NORM[1].byteLength;
         bild.postMessage({ art: "netz", key: m.key, M: M }, [M.O.buffer, M.K0.buffer, M.K.buffer, M.NORM[0].buffer, M.NORM[1].buffer]);
         fertig[m.key] = true; weiter(m.key);
       };
@@ -309,6 +315,7 @@
     }
     return {
       hat: function (a) { return !!fertig[schl(a)]; },
+      bytes: function () { var s = 0; for (var k in gross) s += gross[k]; return s; },
       bild: function (a, f) {                                          // f(ergebnis) sobald das Bild gerechnet ist
         var key = schl(a), ich = this;
         if (unterwegs[key]) { (warten[key] = warten[key] || []).push(function () { ich.bild(a, f); }); return; }   // "bau" rechnet dieses Netz schon
@@ -517,6 +524,7 @@
       bild: bild, groesse: groesse, modus: modus, heim: function () { st.az = AZ0; st.el = EL0; st.auto = st.modus !== "rahmen"; }, schritt: function () { if (st.auto && st.sichtbar) { st.az += 0.006; bild(); } },
       neustart: function () { laeuft = false; gemalt = null; clearTimeout(hinweis); if (buehne) buehne.classList.remove("rechnet"); bild(); },   // Rueckfall in den Hauptablauf
       vorab: function () { if (!RECHNER) return; RECHNER.vorab(auftrag(kippVon(name))); },   // mit dem copy rotated, das das Werk beim Zeigen bekommt
+      netzDa: function () { return !!RECHNER && RECHNER.hat(auftrag(kippVon(name))); },      // Netz dieses Werks liegt im Rechner (vorab.js)
       fertig: function () { return gemalt !== null && !laeuft && !offen; },
       foto: function () { if (wieGeplottet()) druck(); },                // Foto fuer framed vorab holen
       bereit: function () { return new Promise(function (r) { (function p() { if (!offen && !laeuft && (!cv.clientWidth || lage(auftrag()) === gemalt)) r(); else setTimeout(p, 10); })(); }); } });   // fuer Pruefungen: das Bild zum jetzigen Stand ist gezeichnet
@@ -539,6 +547,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ziffer);
 
   window.ZFWERKE = werke;
+  werke.netzBytes = function () { return RECHNER ? RECHNER.bytes() : -1; };   // Bytes der Netze im Rechner, -1 ohne Worker (vorab.js)
   window.ZFKERN = KERN;                                                // die Rechnung ohne Werk (Pruefung Worker gegen Hauptablauf)
   KERN.mitWorker = function () { return !!RECHNER; };                // rechnet die Seite gerade im Worker?
   window.ZFSTELL = function (w) { for (var k in w) if (k in alle) alle[k] = w[k]; neu(); return alle; };   // Regler von aussen setzen (embed.html)
@@ -559,6 +568,7 @@
     if (fokus) { var kn = blaetter[k].art.querySelectorAll(".wahl button")[fokus > 0 ? 1 : 0]; if (kn) kn.focus(); }
     try { if (location.hash !== "#" + blaetter[k].name) history.replaceState(null, "", "#" + blaetter[k].name); } catch (e) {}
     if (ECHT) { echtJetzt.name = blaetter[k].name; echtMelde(); }
+    if (window.ZFVORAB) window.ZFVORAB.werk(blaetter[k].name);          // vorab.js sortiert neu
     vorab(k);
     clearTimeout(fotoZeit);                                              // Foto des Blatts vorab, damit framed es sofort hat (nur Hauptseite)
     if (blaetter.length > 1) fotoZeit = setTimeout(function () { [0, 1, -1].forEach(function (d) { var w = werkNamens(blaetter[(k + d + blaetter.length) % blaetter.length].name); if (w && w.foto) w.foto(); }); }, 400);   // auch die Nachbarn: in framed blaettert man durch

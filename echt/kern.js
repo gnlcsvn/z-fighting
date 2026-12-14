@@ -21,7 +21,24 @@
     var rx = fy, ry = -fx, rl = Math.hypot(rx, ry); rx /= rl; ry /= rl;
     var ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx;
     var F = (zoom || 1) * (n / 2 - 1.5) * Math.sqrt(DIST * DIST - RADIUS * RADIUS) / RADIUS;
-    return { ex: ex, ey: ey, ez: ez, fx: fx, fy: fy, fz: fz, rx: rx, ry: ry, ux: ux, uy: uy, uz: uz, F: F };
+    return { ex: ex, ey: ey, ez: ez, fx: fx, fy: fy, fz: fz, rx: rx, ry: ry, ux: ux, uy: uy, uz: uz, F: F, v: false, dr: 0, du: 0, df: 0 };
+  }
+  // Drehpunkt: gedreht wird um die Mitte c des Koerpers (Begrenzungsquader aller Netzpunkte, Original und Kopie), nicht um den Ursprung.
+  // p_cam = R p - (R c - R_home c): der Punkt c bleibt im Kameraraum dort, wo er in der geplotteten Lage ist. In der geplotteten Lage
+  // (az, el gleich) ist der Zusatz null und v bleibt false: dann rechnet projiziere() genau wie vorher.
+  function kameraUm(n, zoom, az, el, c, haz, hel) {
+    var cam = kamera(n, zoom, az, el);
+    if (!c || (az === haz && el === hel)) return cam;
+    var h = kamera(n, zoom, haz, hel), qx = c[0] - cam.ex, qy = c[1] - cam.ey, qz = c[2] - cam.ez, hx = c[0] - h.ex, hy = c[1] - h.ey, hz = c[2] - h.ez;
+    cam.dr = (qx * cam.rx + qy * cam.ry) - (hx * h.rx + hy * h.ry);
+    cam.du = (qx * cam.ux + qy * cam.uy + qz * cam.uz) - (hx * h.ux + hy * h.uy + hz * h.uz);
+    cam.df = (qx * cam.fx + qy * cam.fy + qz * cam.fz) - (hx * h.fx + hy * h.fy + hz * h.fz);
+    cam.v = true; return cam;
+  }
+  function mitte(O, K) {                                               // Mitte des Begrenzungsquaders aller Netzpunkte
+    var lo = [1e300, 1e300, 1e300], hi = [-1e300, -1e300, -1e300], i, k;
+    [O.u, K.u].forEach(function (U) { for (i = 0; i < U.length; i += 3) for (k = 0; k < 3; k++) { if (U[i + k] < lo[k]) lo[k] = U[i + k]; if (U[i + k] > hi[k]) hi[k] = U[i + k]; } });
+    return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
   }
   // Ein Netz (Dreieckssuppe, 9 Zahlen je Dreieck) in gleiche Ecken zusammenlegen: u = verschiedene Ecken, i = Nummer je Dreiecksecke.
   // Gleich heisst bitgleich, jede Ecke wird also fuer jede Ansicht genau so projiziert wie vorher, nur einmal statt rund sechsmal.
@@ -44,9 +61,11 @@
     return { u: U.slice(0, 3 * nu), nu: nu, i: idx, p: new Float64Array(3 * nu) };   // i: Anfang (Nummer mal 3) der Ecke in p, je Dreiecksecke
   }
   function projiziere(M, n, cam) {                                     // x, y, 1/z je verschiedener Ecke, Ausdruecke wie in der frueheren Fassung
+    var dr = cam.dr, du = cam.du, df = cam.df, um = cam.v;
     var U = M.u, out = M.p, ex = cam.ex, ey = cam.ey, ez = cam.ez, fx = cam.fx, fy = cam.fy, fz = cam.fz, rx = cam.rx, ry = cam.ry, ux = cam.ux, uy = cam.uy, uz = cam.uz, F = cam.F, m = n / 2;
     for (var i = 0, o = 0; o < U.length; i++, o += 3) {
       var qx = U[o] - ex, qy = U[o + 1] - ey, qz = U[o + 2] - ez, z = qx * fx + qy * fy + qz * fz;
+      if (um) { z -= df; out[o] = m + F * (qx * rx + qy * ry - dr) / z; out[o + 1] = m - F * (qx * ux + qy * uy + qz * uz - du) / z; out[o + 2] = 1 / z; continue; }
       out[o] = m + F * (qx * rx + qy * ry) / z; out[o + 1] = m - F * (qx * ux + qy * uy + qz * uz) / z; out[o + 2] = 1 / z;
     }
   }
@@ -114,10 +133,10 @@
     }
   }
   var puffer = {};
-  function rechne(O, Kp, n, zoom, az, el) {
+  function rechne(O, Kp, n, zoom, az, el, c, haz, hel) {
     var P = puffer[n] || (puffer[n] = { wmax: new Float64Array(n * n), best: new Float64Array(n * n), team: new Uint8Array(n * n) });
     P.wmax.fill(0); P.best.fill(Infinity); P.team.fill(0);
-    raster2(O, Kp, n, P, kamera(n, zoom, az, el));
+    raster2(O, Kp, n, P, kameraUm(n, zoom, az, el, c, haz, hel));
     return P.team;
   }
   function kasten(team, n) {
@@ -133,11 +152,11 @@
     var zoom = Math.min((MM.motiv - 2) / k.b, (MM.motiv - 10) / k.h) * (N1 / 2 - 1.5) / (N2 / 2 - 1.5);
     k = kasten(rechne(O, Kp, N2, zoom, az, el), N2);
     var c = MM.px;
-    return { O: O, K: Kp, zoom: zoom, az: az, el: el, X: FX + (MM.fenster - k.b * c) / 2 - k.x0 * c, Y: FY + (MM.fenster - k.h * c) / 2 - k.y0 * c };
+    return { O: O, K: Kp, c: mitte(O, Kp), zoom: zoom, az: az, el: el, X: FX + (MM.fenster - k.b * c) / 2 - k.x0 * c, Y: FY + (MM.fenster - k.h * c) / 2 - k.y0 * c };
   }
   // Striche in mm (hochkant) fuer einen Blick: {rot: Float32Array [x0,y0,x1,y1,...], blau: ...}, rot senkrecht, blau waagrecht
   function striche(B, az, el) {
-    var team = rechne(B.O, B.K, N2, B.zoom, az, el), n = N2, c = MM.px, X = B.X, Y = B.Y, rot = [], blau = [], i, j, a, an;
+    var team = rechne(B.O, B.K, N2, B.zoom, az, el, B.c, B.az, B.el), n = N2, c = MM.px, X = B.X, Y = B.Y, rot = [], blau = [], i, j, a, an;
     for (i = 0; i < n; i++) for (a = -1, j = 0; j <= n; j++) {
       an = j < n && team[j * n + i] === 2; if (an && a < 0) a = j;
       if (!an && a >= 0) { rot.push(X + (i + 0.5) * c, Y + a * c + RAND, X + (i + 0.5) * c, Y + j * c - RAND); a = -1; }

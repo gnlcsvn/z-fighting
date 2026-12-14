@@ -48,7 +48,7 @@ if (typeof importScripts === "function") self.window = self;           // flaech
         M = NETZE.get(key) || baue(a);
         kopie(M, a.kipp, a.hub); merke(key, M);
         var e = K.ergebnis(M, a);
-        self.postMessage({ art: "bild", nr: m.nr, key: key, e: e }, e.rgba ? [e.rgba.buffer] : e.team ? [e.team.buffer] : []);
+        self.postMessage({ art: "bild", nr: m.nr, key: key, bytes: bytes(M), e: e }, e.rgba ? [e.rgba.buffer] : e.team ? [e.team.buffer] : []);
       }
     } catch (x) { self.postMessage({ art: "fehler", nr: m.nr, text: String((x && x.message) || x) }); }
   };

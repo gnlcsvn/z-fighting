@@ -184,9 +184,18 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 .schalter .ar.laedt::after { content: ""; position: absolute; left: 0; bottom: 3px; width: 40%; height: 1px; background: var(--knopf); animation: arladen 0.9s ease-in-out infinite alternate; }
 @keyframes arladen { from { transform: translateX(0); } to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { .schalter .ar.laedt::after { animation: none; width: 100%; opacity: 0.5; } }
-.buehne.rechnet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2rem; margin-left: -1rem; height: 1px; background: var(--knopf); pointer-events: none; animation: rechnet 0.9s ease-in-out infinite alternate; }
-@keyframes rechnet { from { transform: translateX(-1.5rem); } to { transform: translateX(1.5rem); } }
-@media (prefers-reduced-motion: reduce) { .buehne.rechnet::after { animation: none; opacity: 0.5; } }
+/* Warten in Buehne und grossem Blatt: ein kleines Feld, in dem hart abwechselnd drei blaue waagrechte und drei rote senkrechte Striche stehen
+   (die Farben der Seite, kein Ueberblenden): Z-Fighting im Kleinen. Ohne Bewegung (prefers-reduced-motion) stehen beide Lagen uebereinander. */
+.buehne.rechnet::after, .druck.rechnet::after {
+  --zh: linear-gradient(#2d3c96, #2d3c96) 3px 2px / 8px 2px no-repeat, linear-gradient(#2d3c96, #2d3c96) 3px 6px / 8px 2px no-repeat, linear-gradient(#2d3c96, #2d3c96) 3px 10px / 8px 2px no-repeat;
+  --zv: linear-gradient(#d7463c, #d7463c) 2px 3px / 2px 8px no-repeat, linear-gradient(#d7463c, #d7463c) 6px 3px / 2px 8px no-repeat, linear-gradient(#d7463c, #d7463c) 10px 3px / 2px 8px no-repeat;
+  content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;
+  background: var(--zv), var(--zh), var(--papier);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buehne.rechnet::after, .druck.rechnet::after { animation: zflade 0.7s steps(1, end) infinite; }
+}
+@keyframes zflade { 0% { background: var(--zh), var(--papier); } 50% { background: var(--zv), var(--papier); } }
 
 /* ---------------------------------------------------------------- das echte Blatt gross (druck.js). Grund = die Wand der Ansicht framed. */
 .werk canvas[data-druck] { cursor: zoom-in; touch-action: pan-y; }
@@ -214,5 +223,3 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 .druck canvas.druck-echt { position: absolute; display: block; max-width: none; transform-origin: 0 0; will-change: transform, clip-path; }
 .druck.echt img, .druck.echt canvas.druck-echt { cursor: grab; }
 .druck-fuss .druck-zurueck { padding: 0; border: 0; background: none; font: inherit; color: var(--knopf); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.druck.rechnet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2rem; margin-left: -1rem; height: 1px; background: var(--knopf); pointer-events: none; animation: rechnet 0.9s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce) { .druck.rechnet::after { animation: none; opacity: 0.5; } }
