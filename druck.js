@@ -195,8 +195,9 @@
     var weg = function () { if (z.el.parentNode) z.el.parentNode.removeChild(z.el); if (z.zuletzt && z.zuletzt.focus) z.zuletzt.focus({ preventScroll: true }); };
     var zurueck = !sofort && z.cv.isConnected && z.cv.clientWidth && z.cv.hasAttribute("data-druck");
     z.el.classList.remove("da", "nah"); z.el.classList.add("geht");
-    if (!zurueck || !DAUER) { weg(); return; }
+    var E = z.echt && echt();                                          // echt.js: liegt das Blatt wieder im Rahmen, dreht es sich in die geplottete Lage zurueck
+    if (!zurueck || !DAUER) { weg(); if (E) E.zurueck(); return; }
     offen = z; stelle(start(), true); offen = null;                    // zurueck ins Fenster des Rahmens
-    setTimeout(weg, DAUER + 40);
+    setTimeout(function () { weg(); if (E) E.zurueck(); }, DAUER + 40);
   }
 })();

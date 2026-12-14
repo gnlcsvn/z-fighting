@@ -530,7 +530,7 @@
       if (Math.abs(st.vx) + Math.abs(st.vy) < 2e-5) { st.vx = st.vy = 0; }
       schmutz = true; tut = true;
     }
-    if (st.misch !== st.ziel && fertig(lager[st.id])) { var s = RUHE ? 1 : dt / 160; st.misch = st.ziel > st.misch ? Math.min(st.ziel, st.misch + s) : Math.max(st.ziel, st.misch - s); schmutz = true; tut = true; }
+    if (st.misch !== st.ziel && fertig(lager[st.id])) { var s = RUHE || st.ziel === 0 ? 1 : dt / 160;   /* zum Modell hin ohne Ueberblenden (beim Ziehen bliebe sonst das Foto als Schleier stehen), zum Foto zurueck weich: dort liegen beide gleich */ st.misch = st.ziel > st.misch ? Math.min(st.ziel, st.misch + s) : Math.max(st.ziel, st.misch - s); schmutz = true; tut = true; }
     fordere();
     if (schmutz) { schmutz = false; var tm = performance.now(); male(); if (ANZ) anzeige(t, performance.now() - tm); tut = true; }
     if (tut || RH.offen || zug) requestAnimationFrame(takt); else laeuft = false;
