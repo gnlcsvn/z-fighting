@@ -751,8 +751,14 @@
     I.foto.src = A.drucke + (rahmen ? "" : "blatt/") + id + ".webp"; if (I.foto.complete) I.foto.onload();
     var p = null;
     cv.classList.add("echt");
+    function imFenster(x, y) {                                           // gerahmtes Blatt: nur das Blatt im Fenster des Passepartouts nimmt den Finger an
+      if (!rahmen) return true;
+      var r = cv.getBoundingClientRect(), q = r.width / (RAHMEN.aussen + 2 * RAHMEN.wand), f = RAHMEN.wand + (RAHMEN.aussen - FEN.s) / 2;
+      x = (x - r.left) / q - f; y = (y - r.top) / q - f; return x >= 0 && y >= 0 && x <= FEN.s && y <= FEN.s;
+    }
+    if (rahmen) cv.addEventListener("touchstart", function (ev) { if (ev.touches.length === 1 && ev.cancelable && imFenster(ev.touches[0].clientX, ev.touches[0].clientY)) ev.preventDefault(); }, { passive: false });   // im Fenster scrollt die Seite nicht mit
     cv.addEventListener("pointerdown", function (ev) {
-      if (ev.button) return; waehle(I); p = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, weg: 0 }; fasse(ev.clientX, ev.clientY);
+      if (ev.button || !rahmen || !imFenster(ev.clientX, ev.clientY)) return; waehle(I);   /* das A4-Blatt des Paars nimmt keine Beruehrung an, es dreht nur von selbst */ p = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, weg: 0 }; fasse(ev.clientX, ev.clientY);
       try { cv.setPointerCapture(ev.pointerId); } catch (f) {}
     });
     cv.addEventListener("pointermove", function (ev) {

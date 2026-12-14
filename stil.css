@@ -226,7 +226,7 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 
 /* About: das Paar am Ende, links das Foto, rechts dasselbe als drehbares echtes Blatt (nachtrag.js, echt.js ZFECHT.einzeln) */
 .seite .echtpaar figure.echt { position: relative; }
-.seite .echtpaar canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.seite .echtpaar canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .seite .echtpaar canvas.zieht { cursor: grabbing; }
 .seite .echtrahmen { position: relative; aspect-ratio: 1; background: #e1e0db; }
 .seite .echtrahmen canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }

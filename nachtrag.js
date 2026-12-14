@@ -35,11 +35,6 @@
   }
   var nah = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { nah.unobserve(e.target); if (e.target === rahmen) platz(); holen(); } }); }, { rootMargin: "700px 0px" });
   function sehen(el, k) { new IntersectionObserver(function (es) { sicht[k] = es[0].isIntersecting; if (api[k]) api[k].sicht(sicht[k]); }, { threshold: 0.25 }).observe(el); }
-  // Rahmen am Telefon: beginnt der Finger im Fenster (dem Blatt), scrollt die Seite nicht mit, der Finger dreht frei; auf Rahmen und Passepartout scrollt sie weiter
-  if (rcv) rcv.addEventListener("touchstart", function (e) {
-    var r = rcv.getBoundingClientRect(), p = e.touches[0], x = (p.clientX - r.left) / r.width, y = (p.clientY - r.top) / r.height, a = 70 / 330, b = 260 / 330;
-    if (e.touches.length === 1 && x >= a && x <= b && y >= a && y <= b && e.cancelable) e.preventDefault();
-  }, { passive: false });
   [paar, rahmen].forEach(function (el) { if (el) nah.observe(el); });
   if (paar) sehen(paar, "paar"); if (rahmen) sehen(rahmen, "rahmen");
 })();
