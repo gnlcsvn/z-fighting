@@ -544,7 +544,9 @@
     LADE = an ? b : null; if (b) b.classList.toggle("rechnet", !!an);
   }
   // Ziehen (Rahmen und grosses Blatt): k = Bogenmass je CSS-Pixel
-  function fasse(x, y) { heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
+  var RAST = 0;                                                          // im Rahmen: 3 s nach der letzten Beruehrung dreht das Blatt von selbst zurueck (nicht im grossen Blatt)
+  function rast(an) { clearTimeout(RAST); if (an) RAST = setTimeout(function () { if (!zug && !gross && st.rahmen && !heim && !daheim()) zurueck(); }, 3000); }
+  function fasse(x, y) { rast(false); heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
   function ziehe(x, y, k) {
     if (!zug) return;
     var L = lager[st.id];
@@ -557,14 +559,14 @@
     zug.lx = x; zug.ly = y; zug.lt = t; zug.los = true;
     zeigeStand(); schmutz = true; lauf();
   }
-  function lass() { var war = zug; zug = null; ladestrich(false); if (war && performance.now() - war.lt > 80) st.vx = st.vy = 0; lauf(); return war; }
+  function lass() { var war = zug; zug = null; rast(true); ladestrich(false); if (war && performance.now() - war.lt > 80) st.vx = st.vy = 0; lauf(); return war; }
   function taste(key) {                                                  // Pfeiltasten wie in den anderen Ansichten (0.05 rad je Druck)
     var d = { ArrowLeft: [0.05, 0], ArrowRight: [-0.05, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[key];
     if (!d) return false;
     if (!fertig(lager[st.id])) return true;
     if (st.ziel !== 0 && st.misch >= 1 && !heim) { var h = home(lager[st.id]); st.az = h.az; st.el = h.el; }
     heim = null; st.vx = st.vy = 0; st.ziel = 0; st.az += d[0]; st.el = Math.max(-1.45, Math.min(1.45, st.el + d[1]));
-    zeigeStand(); schmutz = true; lauf(); return true;
+    zeigeStand(); schmutz = true; lauf(); rast(true); return true;
   }
   function zurueck() {                                                   // Rueckfahrt in die geplottete Lage (animiert)
     var L = lager[st.id]; if (!L || !L.d) return;
