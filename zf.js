@@ -19,6 +19,23 @@
   var START = { bits: 16, kipp: 0.22, n: 140, hub: 0, fein: 1, kopie: true };
   var alle = {}; for (var s0 in START) alle[s0] = START[s0];            // gemeinsame Regler, alle Werke zeigen dieselben Werte
   var MM = { rahmen: 330, profil: 8, fenster: 190, px: 1.05, motiv: 160, schrift: 2.6, stift: 0.33, rand: 11 };   // gerahmtes Blatt, mm
+  // Rahmen, Passepartout und leeres Blatt eines Quadrats der Breite B (px) auf ctx; gibt Mass (q = px je mm), mm(v), f0 (Fenster in mm), fq (Fenster in px) zurueck.
+  // Von zeichneRahmen benutzt und von der About-Seite (nachtrag.js, echt.js ZFECHT.einzeln) wiederverwendet.
+  function rahmenGrund(ctx, B) {
+    var wand = 18, q = B / (MM.rahmen + 2 * wand), o = wand * q;
+    function mm(v) { return o + v * q; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.shadowColor = "transparent"; ctx.globalAlpha = 1;
+    ctx.fillStyle = "#e1e0db"; ctx.fillRect(0, 0, B, B);
+    ctx.save(); ctx.shadowColor = "rgba(40,38,30,0.32)"; ctx.shadowBlur = 9 * q; ctx.shadowOffsetX = 2 * q; ctx.shadowOffsetY = 5 * q;
+    ctx.fillStyle = "#1e1e20"; ctx.fillRect(mm(0), mm(0), MM.rahmen * q, MM.rahmen * q); ctx.restore();
+    ctx.fillStyle = "#f9f8f4"; ctx.fillRect(mm(MM.profil), mm(MM.profil), (MM.rahmen - 2 * MM.profil) * q, (MM.rahmen - 2 * MM.profil) * q);
+    var f0 = (MM.rahmen - MM.fenster) / 2, fq = MM.fenster * q;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(mm(f0 - 1.4), mm(f0 - 1.4), fq + 2.8 * q, fq + 2.8 * q);  // Schraegschnitt
+    ctx.fillStyle = "#cfcdc6"; ctx.fillRect(mm(f0), mm(f0), fq, fq);                                  // Schatten der Kante
+    ctx.fillStyle = "#f3f2ed"; ctx.fillRect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q);  // Blatt
+    return { q: q, mm: mm, f0: f0, fq: fq };
+  }
+  window.ZFRAHMENGRUND = rahmenGrund;
   var GLYPHEN = {                                                      // Strichschrift der Signatur (zfighting_signatur.py)
     S: [[[4, 5], [3, 6], [1, 6], [0, 5], [0, 4], [1, 3], [3, 3], [4, 2], [4, 1], [3, 0], [1, 0], [0, 1]]],
     A: [[[0, 0], [0, 4], [2, 6], [4, 4], [4, 0]], [[0, 2.5], [4, 2.5]]],
@@ -375,17 +392,7 @@
       return fotoDa;
     }
     function zeichneRahmen(team, k) {
-      var B = cv.width, wand = 18, q = B / (MM.rahmen + 2 * wand), o = wand * q, i, j, a, an;
-      function mm(v) { return o + v * q; }
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.shadowColor = "transparent"; ctx.globalAlpha = 1;
-      ctx.fillStyle = "#e1e0db"; ctx.fillRect(0, 0, B, B);
-      ctx.save(); ctx.shadowColor = "rgba(40,38,30,0.32)"; ctx.shadowBlur = 9 * q; ctx.shadowOffsetX = 2 * q; ctx.shadowOffsetY = 5 * q;
-      ctx.fillStyle = "#1e1e20"; ctx.fillRect(mm(0), mm(0), MM.rahmen * q, MM.rahmen * q); ctx.restore();
-      ctx.fillStyle = "#f9f8f4"; ctx.fillRect(mm(MM.profil), mm(MM.profil), (MM.rahmen - 2 * MM.profil) * q, (MM.rahmen - 2 * MM.profil) * q);
-      var f0 = (MM.rahmen - MM.fenster) / 2, fq = MM.fenster * q;
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(mm(f0 - 1.4), mm(f0 - 1.4), fq + 2.8 * q, fq + 2.8 * q);  // Schraegschnitt
-      ctx.fillStyle = "#cfcdc6"; ctx.fillRect(mm(f0), mm(f0), fq, fq);                                  // Schatten der Kante
-      ctx.fillStyle = "#f3f2ed"; ctx.fillRect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q);  // Blatt
+      var B = cv.width, g = rahmenGrund(ctx, B), q = g.q, mm = g.mm, f0 = g.f0, fq = g.fq, i, j, a, an;
       if (wieGeplottet() && druck()) {                                 // das Foto des echten Blatts im Fenster
         ctx.save(); ctx.beginPath(); ctx.rect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q); ctx.clip();
         ctx.imageSmoothingQuality = "high";

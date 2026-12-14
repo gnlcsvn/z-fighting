@@ -155,8 +155,18 @@
     return { O: O, K: Kp, c: mitte(O, Kp), zoom: zoom, az: az, el: el, X: FX + (MM.fenster - k.b * c) / 2 - k.x0 * c, Y: FY + (MM.fenster - k.h * c) / 2 - k.y0 * c };
   }
   // Striche in mm (hochkant) fuer einen Blick: {rot: Float32Array [x0,y0,x1,y1,...], blau: ...}, rot senkrecht, blau waagrecht
-  function striche(B, az, el) {
-    var team = rechne(B.O, B.K, N2, B.zoom, az, el, B.c, B.az, B.el), n = N2, c = MM.px, X = B.X, Y = B.Y, rot = [], blau = [], i, j, a, an;
+  // Drehung der Netzpunkte um die z-Achse der Welt (bei der Schraubenflaeche ihre eigene Achse), th im Bogenmass; Ausgabe wie vorbereite (eigene u, gleiche Zuordnung)
+  function dreheZ(M, th) {
+    var c = Math.cos(th), s = Math.sin(th), U = M.u, V = new Float64Array(U.length), o;
+    for (o = 0; o < U.length; o += 3) { V[o] = c * U[o] - s * U[o + 1]; V[o + 1] = s * U[o] + c * U[o + 1]; V[o + 2] = U[o + 2]; }
+    var R = {}, k; for (k in M) R[k] = M[k]; R.u = V; return R;
+  }
+  // achse "z": az ist dann home-az plus Drehwinkel th des Objekts um seine z-Achse, el wird ignoriert; bei th = 0 genau die geplottete Lage (derselbe Weg wie ohne achse).
+  function striche(B, az, el, achse) {
+    var O = B.O, K = B.K, c0 = B.c;
+    if (achse === "z" && az !== B.az) { var th = az - B.az; O = dreheZ(B.O, th); K = dreheZ(B.K, th); az = B.az; el = B.el; }
+    else if (achse === "z") { el = B.el; }
+    var team = rechne(O, K, N2, B.zoom, az, el, B.c, B.az, B.el), n = N2, c = MM.px, X = B.X, Y = B.Y, rot = [], blau = [], i, j, a, an;
     for (i = 0; i < n; i++) for (a = -1, j = 0; j <= n; j++) {
       an = j < n && team[j * n + i] === 2; if (an && a < 0) a = j;
       if (!an && a >= 0) { rot.push(X + (i + 0.5) * c, Y + a * c + RAND, X + (i + 0.5) * c, Y + j * c - RAND); a = -1; }

@@ -31,6 +31,7 @@
   var st = { id: null, rahmen: false, az: 0, el: 0, misch: 1, ziel: 1, vx: 0, vy: 0 }, heim = null, schmutz = false, lager = {};
   var gross = null;                                                     // offenes grosses Blatt: { cv, ctx, bild }
   var gedeckt = false, deckUhr = 0, zug = null, MESSE = { an: false };
+  var EIN = null;                                                       // ZFECHT.einzeln: ein Blatt auf eigener Leinwand (About-Seite), siehe unten
 
   // ---------------------------------------------------------------- Daten eines Blatts
   var wartend = {};
@@ -95,6 +96,7 @@
     });
   }
   function nachbarn() {                                                 // im Leerlauf die Daten der Nachbarn holen
+    if (EIN) return;                                                    // einzeln: nur dieses Blatt
     var i = ids.indexOf(st.id), n = ids.length; if (i < 0) return;
     var los = function () { if (!st.rahmen || ids[i] !== st.id) return; hole(ids[(i + 1) % n]); hole(ids[(i - 1 + n) % n]); };   // Nachbarn erst in framed: im Speicher haelt sonst nur das gezeigte Blatt
     if (window.requestIdleCallback) requestIdleCallback(los, { timeout: 1500 }); else setTimeout(los, 300);
@@ -113,7 +115,7 @@
       var code = "self.window=self;importScripts(" + urls + ");var K={},B={},reihe=[];self.KANDIDATEN.forEach(function(k){K[k.id]=k;});" +
         "function netz(m){if(!B[m.nr]){B[m.nr]=self.KERN.blatt(K[m.id],m.ein);reihe.push(m.nr);if(reihe.length>3)delete B[reihe.shift()];}return B[m.nr];}" +
         "function F(a){return Float64Array.from(a);}" +
-        "onmessage=function(e){var m=e.data,t=performance.now(),b=netz(m),t1=performance.now(),S=self.KERN.striche(b,m.az,m.el),r=F(S.rot),u=F(S.blau);postMessage({typ:m.typ,nr:m.nr,az:m.az,el:m.el,rot:r,blau:u,ms:[t1-t,performance.now()-t1]},[r.buffer,u.buffer]);};" +
+        "onmessage=function(e){var m=e.data,t=performance.now(),b=netz(m),t1=performance.now(),S=self.KERN.striche(b,m.az,m.el,m.ach),r=F(S.rot),u=F(S.blau);postMessage({typ:m.typ,nr:m.nr,ich:m.ich,az:m.az,el:m.el,rot:r,blau:u,ms:[t1-t,performance.now()-t1]},[r.buffer,u.buffer]);};" +
         "postMessage({typ:'da'});";
       var url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
       RH.w = new Worker(url);
@@ -125,7 +127,13 @@
         if (m.typ === "blatt") {
           if (L) { L.Sheim = S; if (!L.S) L.S = S; L.wB = true; L.netzMs = m.ms; vorbereite(L); }
           RH.blattOffen = false; Object.keys(lager).forEach(function (id) { rechenhelferBlatt(lager[id]); });
-        } else { RH.offen = false; RH.ms = m.ms[1]; if (RH.gefragt) RH.verzug = performance.now() - RH.gefragt; if (L) { L.S = S; schmutz = true; lauf(); } fordere(); }
+        } else {
+          var I0 = INST[m.ich]; if (I0) I0.offen = false; else RH.offen = false;
+          RH.ms = m.ms[1]; if (RH.gefragt) RH.verzug = performance.now() - RH.gefragt;
+          if (L && I0) { I0.S = S; if (I0 === EIN) { L.S = S; schmutz = true; } else I0.schmutz = true; lauf(); }
+          else if (L) { L.S = S; schmutz = true; lauf(); }
+          fordere();
+        }
       };
       RH.w.onerror = function (e) { RH.fehler = String(e.message || e); RH.ok = false; RH.w = null; Object.keys(lager).forEach(function (id) { vorbereite(lager[id]); }); schmutz = true; lauf(); if (e.preventDefault) e.preventDefault(); };
     } catch (e) { RH.fehler = String(e); RH.ok = false; RH.w = null; }
@@ -138,10 +146,11 @@
   }
   function fordere() {                                                   // neue Striche anfragen, wenn sich der Blick geaendert hat
     var L = lager[st.id];
-    if (!RH.ok || RH.offen || !L || !L.wB || (st.misch >= 1 && st.ziel !== 0)) return;
+    var O = EIN || RH;                                                   // einzeln: jede Leinwand hat ihre eigene Anfrage
+    if (!RH.ok || O.offen || !L || !L.wB || (st.misch >= 1 && st.ziel !== 0)) return;
     if (L.S && L.S.az === st.az && L.S.el === st.el) return;
-    RH.offen = true; RH.gefragt = performance.now();
-    RH.w.postMessage({ typ: "striche", nr: L.d.nr, id: L.id, ein: { az: L.d.az, el: L.d.el, copy_rotated: L.d.kr }, az: st.az, el: st.el });
+    O.offen = true; RH.gefragt = performance.now();
+    RH.w.postMessage({ typ: "striche", nr: L.d.nr, id: L.id, ein: { az: L.d.az, el: L.d.el, copy_rotated: L.d.kr }, az: st.az, el: st.el, ich: EIN ? EIN.nr : -1, ach: EIN ? EIN.ach : null });
   }
   function helferAn() { return RH.ok && !Z.ohneWorker; }
 
@@ -162,8 +171,8 @@
         var q = w / (RAHMEN.aussen + 2 * RAHMEN.wand), f0 = RAHMEN.wand + (RAHMEN.aussen - FEN.s) / 2;
         try { maleBlatt(k, L, q, (f0 - FEN.x) * q, (f0 - FEN.y) * q, lg, { im: L.papier, x: L.P.x, y: L.P.y, b: L.P.b, h: L.P.h }); k.getImageData(0, 0, 1, 1); } finally { st.misch = m; }
         L.vorZeit = [+(t1 - t0).toFixed(1), +(performance.now() - t1).toFixed(1)];
-        L.bereit = true; L.t1 = performance.now(); if (L.id === st.id) { zeigeStand(); nachbarn(); }
-        schmutz = true; lauf();
+        L.bereit = true; L.t1 = performance.now(); if (L.id === st.id) { zeigeStand(); nachbarn(); einzelnBereit(L); }
+        alleSchmutz(); lauf();
       }, 30);
     };
     if (window.requestIdleCallback) requestIdleCallback(los, { timeout: 400 }); else setTimeout(los, 60);
@@ -234,7 +243,7 @@
   // S = fertige Striche aus dem Rechenhelfer (mit S.az, S.el), sonst wird hier gerechnet (st.az, st.el).
   function strichlage(L, S, az, el) {
     var tk = MESSE.an ? performance.now() : 0, aus = {}, EM;
-    if (S) { az = S.az; el = S.el; } else { if (az == null) { az = st.az; el = st.el; } S = window.KERN.striche(netz(L), az, el); }
+    if (S) { az = S.az; el = S.el; } else { if (az == null) { az = st.az; el = st.el; } S = window.KERN.striche(netz(L), az, el, EIN && EIN.ach); }
     if (MESSE.an) MESSE.kern = performance.now() - tk;
     EM = eigeneMenge(L); STAMP++;
     ["rot", "blau"].forEach(function (f) {
@@ -315,8 +324,8 @@
         var o = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false };
         gl = cv.getContext("webgl", o) || cv.getContext("experimental-webgl", o);
         if (!gl) { fehler = "kein WebGL"; return false; }
-        cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); tx = null; txL = null; schmutz = true; lauf(); });
-        cv.addEventListener("webglcontextrestored", function () { try { aufbau(); } catch (e) { fehler = String(e); gl = null; } schmutz = true; lauf(); });
+        cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); tx = null; txL = null; alleSchmutz(); lauf(); });
+        cv.addEventListener("webglcontextrestored", function () { try { aufbau(); } catch (e) { fehler = String(e); gl = null; } alleSchmutz(); lauf(); });
         aufbau(); return true;
       } catch (e) { fehler = String(e); gl = null; return false; }
     }
@@ -487,7 +496,7 @@
 
   // ---------------------------------------------------------------- Rahmen (aus zf.js gerufen) und grosses Blatt
   function werk() { var W = window.ZFWERKE || [], i; for (i = 0; i < W.length; i++) if (W[i].name === st.id) return W[i]; return null; }
-  function leinwand() { var f = document.querySelector('figure.werk[data-form="' + st.id + '"]'); return f && f.querySelector("canvas"); }
+  function leinwand() { if (EIN) return EIN.cv; var f = document.querySelector('figure.werk[data-form="' + st.id + '"]'); return f && f.querySelector("canvas"); }
   function rahmenBreite() { var c = leinwand(); return c ? c.width : 600; }
   function daheim() { var L = lager[st.id]; if (!L || !L.d) return true; var h = home(L); return Math.abs(st.az - h.az) < 1e-6 && Math.abs(st.el - h.el) < 1e-6; }
   // zf.js zeichnet den Rahmen und ruft das im Fenster (Ausschnitt schon gesetzt): wx, wy = linke obere Ecke des Fensters, q = px je mm, foto = drucke/<id>.webp.
@@ -511,6 +520,7 @@
     if (MESSE.an) MESSE.blatt = performance.now() - t0;
   }
   function male() {
+    if (EIN) { maleEin(); return; }
     var w = werk();
     if (!gedeckt && w && w.echtMale) w.echtMale();
     if (gross) maleGross();
@@ -520,7 +530,15 @@
   var laeuft = false, zuletzt = 0;
   function lauf() { if (laeuft) return; laeuft = true; zuletzt = performance.now(); requestAnimationFrame(takt); }
   function takt(t) {
-    var dt = Math.min(50, t - zuletzt), tut = false; zuletzt = t;
+    var dt = Math.min(50, t - zuletzt), tut = false, wartet, i; zuletzt = t;
+    if (INST.length) {                                                   // einzeln: jede Leinwand kommt mit ihrem eigenen Zustand dran (tauschen, rechnen, malen)
+      for (i = 0; i < INST.length; i++) { waehle(INST[i]); if (schritt(t, dt)) tut = true; }
+      wartet = INST.some(function (I) { return I.offen || (I === EIN ? zug : I.zug); });
+    } else { tut = schritt(t, dt); wartet = RH.offen || zug; }
+    if (tut || wartet) requestAnimationFrame(takt); else laeuft = false;
+  }
+  function schritt(t, dt) {
+    var tut = false;
     if (heim) {
       var u = heim.dauer ? Math.min(1, (t - heim.t0) / heim.dauer) : 1, w = 1 - Math.pow(1 - u, 3);
       st.az = heim.az0 + (heim.az1 - heim.az0) * w; st.el = heim.el0 + (heim.el1 - heim.el0) * w; schmutz = true; tut = true;
@@ -529,11 +547,14 @@
       st.az += st.vx * dt; st.el = Math.max(-1.45, Math.min(1.45, st.el + st.vy * dt)); var r = Math.pow(0.996, dt); st.vx *= r; st.vy *= r;
       if (Math.abs(st.vx) + Math.abs(st.vy) < 2e-5) { st.vx = st.vy = 0; }
       schmutz = true; tut = true;
+    } else if (EIN && EIN.auto && EIN.sicht && !zug && !document.hidden && fertig(lager[EIN.id])) {   // Selbstdrehung (einzeln), nur solange sichtbar
+      EIN.acc += dt; tut = true; st.ziel = 0;
+      if (EIN.acc >= EIN.minDt) { st.az += EIN.tempo * EIN.acc; EIN.acc = 0; schmutz = true; }
     }
     if (st.misch !== st.ziel && fertig(lager[st.id])) { var s = RUHE || st.ziel === 0 ? 1 : dt / 160;   /* zum Modell hin ohne Ueberblenden (beim Ziehen bliebe sonst das Foto als Schleier stehen), zum Foto zurueck weich: dort liegen beide gleich */ st.misch = st.ziel > st.misch ? Math.min(st.ziel, st.misch + s) : Math.max(st.ziel, st.misch - s); schmutz = true; tut = true; }
     fordere();
     if (schmutz) { schmutz = false; var tm = performance.now(); male(); if (ANZ) anzeige(t, performance.now() - tm); tut = true; }
-    if (tut || RH.offen || zug) requestAnimationFrame(takt); else laeuft = false;
+    return tut;
   }
 
   // ---------------------------------------------------------------- Bedienung
@@ -545,7 +566,7 @@
   }
   // Ziehen (Rahmen und grosses Blatt): k = Bogenmass je CSS-Pixel
   var RAST = 0;                                                          // im Rahmen: 3 s nach der letzten Beruehrung dreht das Blatt von selbst zurueck (nicht im grossen Blatt)
-  function rast(an) { clearTimeout(RAST); if (an) RAST = setTimeout(function () { if (!zug && !gross && st.rahmen && !heim && !daheim()) zurueck(); }, 3000); }
+  function rast(an) { if (EIN && !EIN.rueck) return; clearTimeout(RAST); if (an) { var I0 = EIN; RAST = setTimeout(function () { if (I0) waehle(I0); if (!zug && !gross && st.rahmen && !heim && !daheim()) zurueck(); }, 3000); } }
   function fasse(x, y) { rast(false); heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
   function ziehe(x, y, k) {
     if (!zug) return;
@@ -611,6 +632,7 @@
   // Rueckfahrt-Knopf: die Zeile unter der Quelle (Quadrat und "plotted") wird, solange gedreht ist, zu "turned · back to the print"
   var TEXT = "turned · back to the print";
   function zeigeStand() {
+    if (EIN) return;                                                     // einzeln: keine Zeile, kein Knopf
     var art = document.querySelector('figure.werk[data-form="' + st.id + '"]'), z = art && art.closest("article"), p = z && z.querySelector(".stand");
     var gedreht = gedrehtJetzt();
     Array.prototype.forEach.call(document.querySelectorAll(".stand.echt-gedreht"), function (q) { if (q !== p || !gedreht) standZurueck(q); });
@@ -661,6 +683,94 @@
     maleGross(); zeigeStand();
   }
   function grossNeu() { if (gross) maleGross(); }                       // neue Groesse
+
+
+  // ---------------------------------------------------------------- einzeln: ein oder zwei Leinwaende auf der About-Seite (nachtrag.js), ohne Zeile, Knopf und grosses Blatt.
+  // modus "blatt": das ganze Blatt (Foto drucke/blatt/<id>.webp, A4), Selbstdrehung um die eigene Achse des Objekts (achse "z": der Winkel steht in st.az,
+  //   siehe echt/kern.js), waagrechtes Ziehen dreht dieselbe Achse, kein Kippen, danach laeuft die Drehung weiter.
+  // modus "rahmen": das gerahmte Blatt wie die Ansicht framed (Rahmen von zf.js ZFRAHMENGRUND), Ziehen dreht frei, 3 s nach dem Loslassen Rueckfahrt, Tippen tut nichts.
+  // Jede Leinwand hat ihren eigenen Zustand (st, zug, heim, Striche, Anfrage an den Rechenhelfer); die Daten des Blatts (Bilder, Atlas, Netz) teilen sie.
+  // Der Code unten arbeitet mit den Globalen st, zug, heim, schmutz: waehle(I) tauscht den Zustand der Leinwand ein, takt() kommt mit jeder der Reihe nach dran.
+  // Beide laufen also gleichzeitig. Ein Eintrag (EIN) ist immer der gerade eingetauschte.
+  var INST = [];
+  function waehle(I) {
+    if (EIN === I) return;
+    if (EIN) { var L0 = lager[EIN.id]; EIN.zug = zug; EIN.heim = heim; EIN.schmutz = schmutz; if (L0) { EIN.S = L0.S; EIN.lage = L0.lage; } }
+    EIN = I; st = I.st; zug = I.zug; heim = I.heim; schmutz = !!I.schmutz;
+    var L = lager[I.id]; if (L) { L.S = I.S || L.Sheim || L.S; L.lage = I.lage || null; }
+  }
+  function rufe(I) { if (I === EIN) schmutz = true; else I.schmutz = true; lauf(); }
+  function alleSchmutz() { schmutz = true; INST.forEach(function (I) { I.schmutz = true; }); }
+  function einzelnBereit(L) {
+    if (!INST.length) return;                                            // Hauptseite: nichts
+    INST.forEach(function (I) { if (I.id !== L.id || I.st.misch < 1 || (I === EIN ? zug : I.zug)) return; var h = home(L); I.st.az = h.az; I.st.el = h.el; });
+    alleSchmutz(); lauf();
+  }
+  function ruhe(I) {                                                     // Foto ohne Modell (nicht dran, oder Daten fehlen noch)
+    if (!I.foto.complete || !I.foto.naturalWidth) return;
+    var c = I.ctx, w = I.cv.width;
+    if (I.modus === "rahmen") {
+      if (!window.ZFRAHMENGRUND) return;
+      var g = window.ZFRAHMENGRUND(c, w);
+      c.save(); c.beginPath(); c.rect(g.mm(g.f0 + 0.7), g.mm(g.f0 + 0.9), g.fq - 0.7 * g.q, g.fq - 0.9 * g.q); c.clip(); c.imageSmoothingQuality = "high";
+      c.drawImage(I.foto, g.mm(g.f0), g.mm(g.f0), g.fq, g.fq); c.restore();
+    } else I.cv.style.visibility = "hidden";                             // das Foto im Bild darunter ist zu sehen
+  }
+  function maleEin() {
+    var I = EIN, L = I && lager[I.id]; if (!I || !L) return;
+    var zeig = st.misch < 1 && fertig(L), t0 = performance.now(), c = I.ctx, w = I.cv.width, q, g;
+    if (I.modus === "blatt") {
+      I.cv.style.visibility = zeig ? "visible" : "hidden";               // geplottete Lage: das Foto darunter ist zu sehen
+      if (!zeig) return;
+      q = w / BILD.b; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#f3f2ed"; c.fillRect(0, 0, w, I.cv.height);
+      maleBlatt(c, L, q, -BILD.x * q, -BILD.y * q, lageFuer(L), { im: basis(I.foto), x: BILD.x, y: BILD.y, b: BILD.b, h: BILD.h });
+    } else {
+      if (!window.ZFRAHMENGRUND) return;
+      g = window.ZFRAHMENGRUND(c, w);
+      c.save(); c.beginPath(); c.rect(g.mm(g.f0 + 0.7), g.mm(g.f0 + 0.9), g.fq - 0.7 * g.q, g.fq - 0.9 * g.q); c.clip(); c.imageSmoothingQuality = "high";
+      if (zeig) maleBlatt(c, L, g.q, g.mm(g.f0) - FEN.x * g.q, g.mm(g.f0) - FEN.y * g.q, lageFuer(L), { im: basis(I.foto), x: FEN.x, y: FEN.y, b: FEN.s, h: FEN.s });
+      else c.drawImage(I.foto, g.mm(g.f0), g.mm(g.f0), g.fq, g.fq);
+      c.restore();
+    }
+    I.malen.push(performance.now() - t0); if (I.malen.length > 600) I.malen.shift();
+  }
+  function einzeln(cv, id, o) {
+    o = o || {};
+    var rahmen = o.modus === "rahmen";
+    var I = { nr: INST.length, cv: cv, ctx: cv.getContext("2d"), id: id, modus: rahmen ? "rahmen" : "blatt", auto: !!o.auto && !RUHE, ach: o.achse || null, rueck: rahmen,
+      tempo: o.tempo || 2 * PI / 60000, minDt: o.fps ? 1000 / o.fps - 2 : 0, acc: 0, sicht: false, foto: new Image(), malen: [], zug: null, heim: null, S: null,
+      st: { id: id, rahmen: true, az: 0, el: 0, misch: 1, ziel: 1, vx: 0, vy: 0 } };
+    INST.push(I); if (!EIN) { EIN = I; st = I.st; }
+    function groesse() {
+      var w = Math.max(160, Math.min(rahmen ? 1800 : 1632, Math.round(cv.clientWidth * (window.devicePixelRatio || 1)))), h = rahmen ? w : Math.round(w * BILD.h / BILD.b);
+      if (w === cv.width && h === cv.height) return;
+      cv.width = w; cv.height = h; rufe(I);
+    }
+    groesse(); if (window.ResizeObserver) new ResizeObserver(groesse).observe(cv); else window.addEventListener("resize", groesse);
+    I.foto.onload = I.foto.onerror = function () { basis(I.foto); ruhe(I); var L = hole(id); vorbereite(L); };
+    I.foto.src = A.drucke + (rahmen ? "" : "blatt/") + id + ".webp"; if (I.foto.complete) I.foto.onload();
+    var p = null;
+    cv.classList.add("echt");
+    cv.addEventListener("pointerdown", function (ev) {
+      if (ev.button) return; waehle(I); p = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, weg: 0 }; fasse(ev.clientX, ev.clientY);
+      try { cv.setPointerCapture(ev.pointerId); } catch (f) {}
+    });
+    cv.addEventListener("pointermove", function (ev) {
+      if (!p || ev.pointerId !== p.id) return; waehle(I);
+      p.weg = Math.max(p.weg, Math.hypot(ev.clientX - p.x, ev.clientY - p.y));
+      if (rahmen && p.weg <= 6 && !(zug && zug.los)) return;
+      if (rahmen && zug && !zug.los && !zug.gestartet) { zug.gestartet = true; zug.x = zug.lx = ev.clientX; zug.y = zug.ly = ev.clientY; }
+      cv.classList.add("zieht"); ziehe(ev.clientX, rahmen ? ev.clientY : p.y, 3.2 / (cv.clientWidth || 400));
+    });
+    function ende(ev) { if (!p || ev.pointerId !== p.id) return; p = null; cv.classList.remove("zieht"); waehle(I); lass(); }
+    cv.addEventListener("pointerup", ende); cv.addEventListener("pointercancel", ende);
+    I.api = {
+      sicht: function (an) { I.sicht = !!an; if (an) I.acc = 0; rufe(I); },
+      malZeiten: function (n) { var a = (n ? I.malen.slice(-n) : I.malen.slice()).sort(function (x, y) { return x - y; }), m = 0; a.forEach(function (v) { m += v; }); return a.length ? { n: a.length, mittel: +(m / a.length).toFixed(2), p95: +a[Math.floor(a.length * 0.95)].toFixed(2), max: +a[a.length - 1].toFixed(2) } : null; },
+      inst: I, zustand: function () { return I === EIN ? st : I.st; }, aktiv: function () { return EIN === I; }, waehle: function () { waehle(I); }, lager: function () { return lager[id]; }
+    };
+    return I.api;
+  }
 
   // ---------------------------------------------------------------- Messanzeige (?mess) und Pruefhilfen
   var ANZ = /[?&]mess/.test(location.search) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;
@@ -741,7 +851,8 @@
     Z.fasse = fasse; Z.ziehe = function (x, y, k) { if (zug && !zug.gestartet) { zug.gestartet = true; zug.x = zug.lx = x; zug.y = zug.ly = y; } ziehe(x, y, k); }; Z.lass = lass; Z.taste = taste; Z.TEXT = TEXT;
     Z.gedreht = gedrehtJetzt;
     Z.vorlauf = function () { st.vorab = true; if (!st.rahmen && st.id) vorlaufSpaeter(st.id); };
-    Z.pruef = pruef;
+    Z.pruef = pruef; Z.einzeln = einzeln;
+    if (Z.nachLaden) Z.nachLaden();
     if (Z.jetzt) melde(Z.jetzt.name, Z.jetzt.modus);
   };
   document.head.appendChild(kern);
