@@ -206,3 +206,13 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 .druck.nah .druck-fuss, .druck.geht .druck-fuss { opacity: 0; transition-delay: 0s; pointer-events: none; }
 .druck.geht .druck-zu { opacity: 0; transition-delay: 0s; }
 @media (prefers-reduced-motion: reduce) { .druck, .druck-zu { transition: none; } }
+
+/* ---------------------------------------------------------------- das echte Blatt drehen (echt.js, nur wo die Seite es laedt; alle Regeln haengen an
+   Klassen, die echt.js oder druck.js mit echt.js setzen). Ziehen dreht, Tippen oeffnet; im grossen Blatt liegt die Leinwand genau ueber dem Bild. */
+.werk canvas.echt[data-druck] { cursor: grab; touch-action: none; }
+.werk canvas.echt[data-druck].zieht { cursor: grabbing; }
+.druck canvas.druck-echt { position: absolute; display: block; max-width: none; transform-origin: 0 0; will-change: transform, clip-path; }
+.druck.echt img, .druck.echt canvas.druck-echt { cursor: grab; }
+.druck-fuss .druck-zurueck { padding: 0; border: 0; background: none; font: inherit; color: var(--knopf); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.druck.rechnet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2rem; margin-left: -1rem; height: 1px; background: var(--knopf); pointer-events: none; animation: rechnet 0.9s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .druck.rechnet::after { animation: none; opacity: 0.5; } }

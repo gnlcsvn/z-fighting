@@ -199,6 +199,17 @@
   // Im Worker (zfrechner.js, kein document, kein module): die Rechnung als self.ZFKERN.
   if (typeof document === "undefined") { if (typeof module !== "undefined" && module.exports) module.exports = { netz: netz, drehe: drehe, GROESSE: GROESSE, KIPP: START.kipp }; else if (typeof self !== "undefined") self.ZFKERN = KERN; return; }
 
+  // ---------------------------------------------------------------- das echte Blatt drehen (echt.js). Nur wenn die Seite window.ZFECHT setzt (zurzeit nur
+  // echt_test.html); ohne das bleibt alles wie bisher. zf.js meldet Werk und Ansicht und laedt echt.js beim ersten framed (ZFECHT.quelle).
+  var ECHT = window.ZFECHT || null, echtJetzt = { name: null, modus: "3d" };
+  function echt() { return ECHT && ECHT.an ? ECHT : null; }
+  function echtMelde() {
+    if (!ECHT) return;
+    ECHT.jetzt = { name: echtJetzt.name, modus: echtJetzt.modus };
+    if (ECHT.an) ECHT.melde(echtJetzt.name, echtJetzt.modus);
+    else if (echtJetzt.modus === "rahmen" && !ECHT.laedt && ECHT.quelle) { ECHT.laedt = true; var s = document.createElement("script"); s.src = ECHT.quelle; s.async = true; document.head.appendChild(s); }
+  }
+
   // ---------------------------------------------------------------- Regler (je Werk ein Feld, alle zeigen dieselben Werte)
   var REGLER = [
     ["bits", "depth buffer", 9, 20, 1, function (v) { return v + " bit"; }],
@@ -236,7 +247,7 @@
     var zeile = el("div", "", "zeile"), kop = el("button"), zur = el("button", "reset");
     kop.type = "button"; zur.type = "button";
     kop.addEventListener("click", function () { alle.kopie = !alle.kopie; neu(); });
-    zur.addEventListener("click", function () { for (var k in START) alle[k] = START[k]; var kp = kippVon(fig.getAttribute("data-form")); if (kp != null) alle.kipp = kp; werke.forEach(function (w) { w.heim(); }); neu(); });   // auch der Blick geht auf die Standardansicht
+    zur.addEventListener("click", function () { for (var k in START) alle[k] = START[k]; var kp = kippVon(fig.getAttribute("data-form")); if (kp != null) alle.kipp = kp; werke.forEach(function (w) { w.heim(); }); if (echt()) echt().zurueck(); neu(); });   // auch der Blick geht auf die Standardansicht (framed mit echt.js: Rueckfahrt)
     teile.push(function () { kop.textContent = alle.kopie ? "copy on" : "copy off"; kop.setAttribute("aria-pressed", alle.kopie ? "true" : "false"); });
     zeile.appendChild(kop); zeile.appendChild(zur); box.appendChild(zeile);
     bereich.appendChild(box); fig.appendChild(bereich);
@@ -370,7 +381,9 @@
       ctx.fillStyle = "#f3f2ed"; ctx.fillRect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q);  // Blatt
       if (wieGeplottet() && druck()) {                                 // das Foto des echten Blatts im Fenster
         ctx.save(); ctx.beginPath(); ctx.rect(mm(f0 + 0.7), mm(f0 + 0.9), fq - 0.7 * q, fq - 0.9 * q); ctx.clip();
-        ctx.imageSmoothingQuality = "high"; ctx.drawImage(foto, mm(f0), mm(f0), fq, fq); ctx.restore();
+        ctx.imageSmoothingQuality = "high";
+        if (!(echt() && echt().rahmen(ctx, name, q, mm(f0), mm(f0), fq, foto))) ctx.drawImage(foto, mm(f0), mm(f0), fq, fq);   // gedreht malt echt.js
+        ctx.restore();
         return;
       }
       if (wieGeplottet()) return;                                      // Foto noch unterwegs: leeres Blatt, nie die gerechnete Zeichnung
@@ -444,6 +457,7 @@
       var a = auftrag(), s = lage(a);
       if (s === gemalt) return;
       if (!RECHNER) { zeichne(lokal(a), a); gemalt = s; return; }
+      if (echt() && a.modus === "rahmen" && wieGeplottet()) { zeichne({ team: null, k: null }, a); gemalt = s; return; }   // Foto oder echt.js: ohne Rechnung, sofort
       if (laeuft) return;                                              // das laufende Bild ruft male wieder auf
       laeuft = true;
       if (!RECHNER.hat(a) && buehne) { clearTimeout(hinweis); hinweis = setTimeout(function () { buehne.classList.add("rechnet"); }, 400); }   // Netz wird erst gerechnet
@@ -490,7 +504,7 @@
       for (var i = 0; i < knoepfe.length; i++) knoepfe[i].setAttribute("aria-pressed", knoepfe[i].getAttribute("data-modus") === m ? "true" : "false");
       groesse(); bild();
     }
-    for (var b = 0; b < knoepfe.length; b++) knoepfe[b].addEventListener("click", function () { var m = this.getAttribute("data-modus"); werke.forEach(function (w) { w.modus(m); }); });   // die Ansicht gilt fuer alle Werke
+    for (var b = 0; b < knoepfe.length; b++) knoepfe[b].addEventListener("click", function () { var m = this.getAttribute("data-modus"); werke.forEach(function (w) { w.modus(m); }); if (ECHT) { echtJetzt.modus = m; echtMelde(); } });   // die Ansicht gilt fuer alle Werke
     feld(fig, werke.length);
     if (cv.parentNode && cv.parentNode.classList.contains("buehne")) buehne = cv.parentNode;
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { st.sichtbar = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(cv);
@@ -506,6 +520,7 @@
       fertig: function () { return gemalt !== null && !laeuft && !offen; },
       foto: function () { if (wieGeplottet()) druck(); },                // Foto fuer framed vorab holen
       bereit: function () { return new Promise(function (r) { (function p() { if (!offen && !laeuft && (!cv.clientWidth || lage(auftrag()) === gemalt)) r(); else setTimeout(p, 10); })(); }); } });   // fuer Pruefungen: das Bild zum jetzigen Stand ist gezeichnet
+    if (ECHT) werke[werke.length - 1].echtMale = function () { gemalt = null; offen = false; male(); };   // echt.js: dieses Bild jetzt neu zeichnen
     groesse();
   }
 
@@ -543,6 +558,7 @@
     werke.forEach(function (w) { w.groesse(); }); ziffer();
     if (fokus) { var kn = blaetter[k].art.querySelectorAll(".wahl button")[fokus > 0 ? 1 : 0]; if (kn) kn.focus(); }
     try { if (location.hash !== "#" + blaetter[k].name) history.replaceState(null, "", "#" + blaetter[k].name); } catch (e) {}
+    if (ECHT) { echtJetzt.name = blaetter[k].name; echtMelde(); }
     vorab(k);
     clearTimeout(fotoZeit);                                              // Foto des Blatts vorab, damit framed es sofort hat (nur Hauptseite)
     if (blaetter.length > 1) fotoZeit = setTimeout(function () { [0, 1, -1].forEach(function (d) { var w = werkNamens(blaetter[(k + d + blaetter.length) % blaetter.length].name); if (w && w.foto) w.foto(); }); }, 400);   // auch die Nachbarn: in framed blaettert man durch
