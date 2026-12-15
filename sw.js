@@ -1,7 +1,7 @@
 /* z-fighting: Service Worker fuer Wiederbesuche (angemeldet von vorab.js, nur Hauptseite, nur https oder localhost).
    Er laedt nichts im Voraus, er merkt sich nur, was die Seite holt (auch was vorab.js holt), und gibt es beim naechsten Mal sofort:
    - cache-first: Skripte und Stile mit ?v=-Stempel im Hauptordner (der Stempel macht jeden Stand eindeutig) und die Bilder und Daten in
-     drucke/ (ohne voll/), echt/, papier/
+     drucke/ (ohne voll/), echt/, papier/, und die Schrift in schrift/
    - network-first: die HTML-Seiten (index.html, about.html, embed.html); ohne Netz die zuletzt gesehene Fassung
    - alles andere (ar/, prints/, drucke/voll/, medien/, plakate/, game/, fremde Adressen) fasst er nicht an
    Jeder Bau (baue_artefakt.py) schreibt einen neuen STAND in diese Datei; dadurch installiert der Browser einen neuen Worker, und der
@@ -14,7 +14,7 @@
        .then(function () { return self.registration.unregister(); })); });
    Ohne Service Worker (Safari privat, Fehler, abgeschaltet) funktioniert die Seite genau gleich, nur ohne diesen Cache. */
 "use strict";
-var STAND = "202612141338";                                         // baue_artefakt.py ersetzt dies bei jedem Bau
+var STAND = "202612151231";                                         // baue_artefakt.py ersetzt dies bei jedem Bau
 var NAME = "zf-" + STAND, BASIS = new URL(self.registration.scope).pathname;
 
 self.addEventListener("install", function () { self.skipWaiting(); });
@@ -30,6 +30,7 @@ function art(req) {                                                      // "fes
   if (/^(ar|prints|medien|plakate|game|plakate_blender|eingang)\//.test(rel) || /^drucke\/voll\//.test(rel)) return null;
   if (/^(drucke|echt|papier)\/[\w\-\/]+\.(webp|js)$/.test(rel) && !/^echt\/pruef\.js$/.test(rel)) return "fest";
   if (/^[\w\-]+\.(js|css)$/.test(rel) && u.searchParams.has("v")) return "fest";
+  if (/^schrift\/[\w\-]+\.woff2$/.test(rel)) return "fest";                // die Schrift (aendert sich nie; jeder Bau leert ohnehin den Cache)
   if (rel === "" || /^(index|about|embed)\.html$/.test(rel)) return "html";
   return null;
 }

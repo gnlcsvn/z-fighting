@@ -552,6 +552,7 @@
   }
   window.addEventListener("resize", function () { werke.forEach(function (w) { w.groesse(); }); ziffer(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ziffer);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", ziffer);   // die Webschrift (schrift/) kommt oft erst nach ready
 
   window.ZFWERKE = werke;
   werke.netzBytes = function () { return RECHNER ? RECHNER.bytes() : -1; };   // Bytes der Netze im Rechner, -1 ohne Worker (vorab.js)
