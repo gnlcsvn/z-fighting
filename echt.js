@@ -779,7 +779,7 @@
   }
 
   // ---------------------------------------------------------------- Messanzeige (?mess) und Pruefhilfen
-  var ANZ = /[?&]mess/.test(location.search) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;
+  var ANZ = /[?&]mess/.test(location.search) && /^(localhost|127\.0\.0\.1|192\.168\.)/.test(location.hostname) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;   // Messanzeige nur lokal, nie auf der echten Website
   function anzeige(t, ms) {
     if (!ANZ.el) { ANZ.el = document.body.appendChild(document.createElement("div")); ANZ.el.style.cssText = "position:fixed;left:4px;bottom:4px;z-index:90;font:11px/1.3 ui-monospace,monospace;background:rgba(255,255,255,0.85);color:#000;padding:4px 6px;pointer-events:none;white-space:pre"; }
     if (ANZ.vor && t - ANZ.vor < 500) ANZ.ab.push(t - ANZ.vor); ANZ.ma.push(ms); ANZ.vor = t; if (ANZ.ab.length > 120) ANZ.ab.shift(); if (ANZ.ma.length > 120) ANZ.ma.shift();
