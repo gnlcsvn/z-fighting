@@ -45,7 +45,7 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 40rem; margin: 0 auto; di
 article { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
 figure { margin: 0; }
 .leise { color: var(--leise); }
-button { font: inherit; color: var(--blau); background: none; border: 0; padding: 0; cursor: pointer; }
+button { font: inherit; color: var(--blau); background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }   /* kein Doppeltipp-Zoom auf Knoepfen (Pfeile am Telefon) */
 button:hover { text-decoration: underline; }
 
 /* ---------------------------------------------------------------- ein Werk: Buehne, Bildzeile, unterer Bereich */
@@ -189,18 +189,17 @@ html.frei main { max-width: 52rem; display: block; }   /* Bilder duerfen breiter
 .schalter .ar.laedt::after { content: ""; position: absolute; left: 0; bottom: 3px; width: 40%; height: 1px; background: var(--knopf); animation: arladen 0.9s ease-in-out infinite alternate; }
 @keyframes arladen { from { transform: translateX(0); } to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { .schalter .ar.laedt::after { animation: none; width: 100%; opacity: 0.5; } }
-/* Warten in Buehne und grossem Blatt: ein kleines Feld, in dem hart abwechselnd drei blaue waagrechte und drei rote senkrechte Striche stehen
-   (die Farben der Seite, kein Ueberblenden): Z-Fighting im Kleinen. Ohne Bewegung (prefers-reduced-motion) stehen beide Lagen uebereinander. */
+/* Warten in Buehne und grossem Blatt ("undecided stroke", Entwurf 02 aus ladeanzeigen/): ein Strich auf einem Papierfeld von 13 px dreht in harten
+   Schritten, liegend blau, stehend rot, auf der Schraegen gemischt; er ruht liegend und stehend laenger. Acht fertige Bilder nebeneinander in einem
+   Streifen (104 x 13 px, im Stil eingebettet), nur die Lage springt. Ohne Bewegung (prefers-reduced-motion) steht die Schraege. */
 .buehne.rechnet::after, .druck.rechnet::after {
-  --zh: linear-gradient(#2d3c96, #2d3c96) 3px 2px / 8px 2px no-repeat, linear-gradient(#2d3c96, #2d3c96) 3px 6px / 8px 2px no-repeat, linear-gradient(#2d3c96, #2d3c96) 3px 10px / 8px 2px no-repeat;
-  --zv: linear-gradient(#d7463c, #d7463c) 2px 3px / 2px 8px no-repeat, linear-gradient(#d7463c, #d7463c) 6px 3px / 2px 8px no-repeat, linear-gradient(#d7463c, #d7463c) 10px 3px / 2px 8px no-repeat;
-  content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;
-  background: var(--zv), var(--zh), var(--papier);
+  content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; margin: -7px 0 0 -7px; pointer-events: none;
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAAANCAIAAADKR7wfAAABAklEQVR42u1XOw7DIAw1VaecIyfgCEjZMnfolpOxZcjMhsQROEHO0UjJ0gGpSxtsB0hSKZ4t8PvYGLHME1zBj9vhFYxtc4bkUxAnlf47B3FrLkKcdx1d7drYEtYY26Y2lp7sXVeKOKn04XQUmhUsioM37ywfAXQfS6MS1cZKpYlKsqrPON2k0t5ZeiN7Zz0AAIhlntD2/gZPp4/ICJHi/U9bQypS1hGp9FD1j9czXiUFRvAICoMClXgUWlUcnciyxwVZInUQuctFXCJrKBzejGP18s93NuMUS5yA8blGafP9FuDwVqQkEL0flwdNOOPPAVVyqPrEK9ATuPvaWojrr7ot3p1uqEjzeGNFAAAAAElFTkSuQmCC") -26px 0 / 104px 13px no-repeat; image-rendering: pixelated;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .buehne.rechnet::after, .druck.rechnet::after { animation: zflade 0.7s steps(1, end) infinite; }
+  .buehne.rechnet::after, .druck.rechnet::after { animation: zflade 1.08s steps(1, end) infinite; }
 }
-@keyframes zflade { 0% { background: var(--zh), var(--papier); } 50% { background: var(--zv), var(--papier); } }
+@keyframes zflade { 0.000% { background-position: 0px 0; } 33.333% { background-position: -13px 0; } 38.889% { background-position: -26px 0; } 44.444% { background-position: -39px 0; } 50.000% { background-position: -52px 0; } 83.333% { background-position: -65px 0; } 88.889% { background-position: -78px 0; } 94.444% { background-position: -91px 0; } }
 
 /* ---------------------------------------------------------------- das echte Blatt gross (druck.js). Grund = die Wand der Ansicht framed. */
 .werk canvas[data-druck] { cursor: zoom-in; touch-action: pan-y; }
