@@ -56,7 +56,8 @@
     return t.filter(function (a) { return !erledigt[a.url]; });
   }
   function sortiere() {                                                  // Stufe zuerst, dann vom gezeigten Werk nach aussen
-    queue.sort(function (a, b) { return a.s - b.s || (a.id ? abstand(a.id) : -1) - (b.id ? abstand(b.id) : -1); });
+    var vorn = function (a) { return a.s === 2 || (a.s <= 3 && a.id === ids[cur]) ? 0 : 1; };   // zuerst alles, was das gezeigte Blatt zum Drehen braucht: sein Foto, echt.js, Kern, seine Daten
+    queue.sort(function (a, b) { return vorn(a) - vorn(b) || a.s - b.s || (a.id ? abstand(a.id) : -1) - (b.id ? abstand(b.id) : -1); });
   }
 
   // ---------------------------------------------------------------- Abrufe
@@ -86,13 +87,13 @@
   var echtDa = false;
   function echtStarten() {
     if (!Z || echtDa) return; echtDa = true;
-    setTimeout(function () { gleich(function () { if (Z.lade) Z.lade(); vorlauf(); }); }, 400);   // Kern und Daten liegen schon im Cache
+    if (Z.lade) Z.lade(); vorlauf();                                      // ohne Pause: das gezeigte Blatt soll drehbereit sein, bevor jemand framed waehlt
   }
   var vorlaufZeit = 0;
   function vorlauf() {
     if (!Z || !echtDa) return;
     clearTimeout(vorlaufZeit);
-    vorlaufZeit = setTimeout(function () { if (Z.an && Z.vorlauf) Z.vorlauf(ids[cur]); else if (!Z.an) vorlauf(); }, 900);   // erst wenn echt.js geladen ist
+    vorlaufZeit = setTimeout(function () { if (Z.an && Z.vorlauf) Z.vorlauf(ids[cur]); else if (!Z.an) vorlauf(); }, 60);   // erst wenn echt.js geladen ist
   }
 
   // ---------------------------------------------------------------- Netze aller Werke vorrechnen (eine Spur, immer nur ein Netz)
@@ -123,7 +124,7 @@
   window.ZFVORAB = {
     werk: function (name) {
       var k = ids.indexOf(name); if (k < 0 || k === cur) return;
-      cur = k; ruhe = performance.now() + 900; sortiere(); vorlauf();
+      cur = k; ruhe = performance.now() + 300; sortiere(); vorlauf();
       if (ende && queue.length) { ende = false; tick(); }
     },
     zustand: function () { return { offen: queue.length, laufen: laufen, ende: ende, erledigt: Object.keys(erledigt).length }; }
@@ -133,8 +134,8 @@
     queue = aufgaben(); sortiere();
     var W = window.ZFWERKE || [], w = null;
     W.forEach(function (x) { if (x.name === ids[cur]) w = x; });
-    var los = function () { gleich(function () { ruhe = Math.max(ruhe, performance.now() + 600); tick(); setTimeout(netze, 2500); }); };
-    (function warte() { if (!w || !w.fertig || w.fertig()) setTimeout(los, 1000); else setTimeout(warte, 150); })();   // erst nach dem ersten Bild
+    var los = function () { tick(); setTimeout(netze, 2500); };
+    (function warte() { if (!w || !w.fertig || w.fertig()) setTimeout(los, 60); else setTimeout(warte, 50); })();   // gleich nach dem ersten Bild
   }
-  if (document.readyState === "complete") start(); else window.addEventListener("load", start);
+  if (document.readyState !== "loading") start(); else document.addEventListener("DOMContentLoaded", start);
 })();

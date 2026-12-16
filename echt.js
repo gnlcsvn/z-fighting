@@ -175,7 +175,7 @@
         alleSchmutz(); lauf();
       }, 30);
     };
-    if (window.requestIdleCallback) requestIdleCallback(los, { timeout: 400 }); else setTimeout(los, 60);
+    if (window.requestIdleCallback) requestIdleCallback(los, { timeout: 120 }); else setTimeout(los, 30);
   }
 
   // ---------------------------------------------------------------- eigene Striche (wie die Demo): In der geplotteten Lage hat jeder Strich im Foto seine Tinte.
@@ -629,14 +629,14 @@
     cv.addEventListener("pointerup", ende); cv.addEventListener("pointercancel", ende);
     cv.addEventListener("keydown", function (e) { if (cv.hasAttribute("data-druck") && st.rahmen && taste(e.key)) e.preventDefault(); });
   }
-  // Rueckfahrt-Knopf: die Zeile unter der Quelle (Quadrat und "plotted") wird, solange gedreht ist, zu "turned · back to the print"
+  // Rueckfahrt-Knopf "turned · back to the print": nur noch im grossen Blatt (dort dreht nichts von selbst zurueck)
   var TEXT = "turned · back to the print";
   function zeigeStand() {
     if (EIN) return;                                                     // einzeln: keine Zeile, kein Knopf
     var art = document.querySelector('figure.werk[data-form="' + st.id + '"]'), z = art && art.closest("article"), p = z && z.querySelector(".stand");
     var gedreht = gedrehtJetzt();
     Array.prototype.forEach.call(document.querySelectorAll(".stand.echt-gedreht"), function (q) { if (q !== p || !gedreht) standZurueck(q); });
-    if (p && gedreht && !p.classList.contains("echt-gedreht")) {
+    if (false && p && gedreht && !p.classList.contains("echt-gedreht")) {   // im Rahmen abgeschaltet (2026-12-16): das Blatt dreht nach 3 s von selbst zurueck, die Zeile "plotted" bleibt stehen
       p.echtAlt = Array.prototype.slice.call(p.childNodes); p.classList.add("echt-gedreht");
       var m = document.createElement("i"); m.className = "marke";
       var b = document.createElement("button"); b.type = "button"; b.className = "zeig echt-zurueck"; b.textContent = TEXT;
@@ -669,10 +669,10 @@
   }
   // vorab.js (ZFECHT.vorlauf): ist echt.js schon geladen, aber framed nicht gewaehlt, werden Daten und Vorbereitung des gezeigten Blatts im Leerlauf geholt, damit
   // das erste Ziehen sofort dreht. Erst 1.2 s nach dem Wechsel des Werks (beim schnellen Blaettern in 3d nicht jedes), nur das gezeigte Blatt.
-  var VZ = 0;
+  var VZ = 0, VERST = false;
   function vorlaufSpaeter(name) {
     clearTimeout(VZ);
-    VZ = setTimeout(function () { if (st.id !== name || st.rahmen) return; var L = hole(name); raeume(); vorbereite(L); }, 1200);
+    VZ = setTimeout(function () { if (st.id !== name || st.rahmen) return; var L = hole(name); raeume(); vorbereite(L); }, VERST ? 300 : 0); VERST = true;   // das erste Blatt sofort, beim Blaettern kurz warten
   }
   // druck.js: das grosse Blatt ist offen (cv = Leinwand ueber dem Bild, bild = drucke/blatt/<id>.webp, el = das Blatt-Element, knopf = Rueckfahrt) oder zu (null)
   function grossAuf(o) {
@@ -787,7 +787,7 @@
     function w(a) { if (!a.length) return "-"; var b = a.slice().sort(function (x, y) { return x - y; }), m = 0; a.forEach(function (v) { m += v; }); return (m / a.length).toFixed(1) + " / " + b[Math.floor(b.length * 0.95)].toFixed(1) + " / " + b[b.length - 1].toFixed(1); }
     var gi = GLP.info(), L = lager[st.id];
     ANZ.el.textContent = "Bildabstand " + w(ANZ.ab) + " ms\nMalen      " + w(ANZ.ma) + " ms\nHelfer " + (helferAn() ? "Worker" : "synchron" + (RH.fehler ? " (" + RH.fehler.slice(0, 40) + ")" : "")) + "  Proben " + (gi.gl ? "WebGL" : "Canvas") +
-      "\ndpr " + (window.devicePixelRatio || 1) + "  Rahmen " + rahmenBreite() + "  Blatt " + (gross ? gross.cv.width : 0) + (L && L.t1 ? "  bereit nach " + Math.round(L.t1 - (ladeStart[st.id] || L.t0)) + " ms" : "");
+      "\ndpr " + (window.devicePixelRatio || 1) + "  Rahmen " + rahmenBreite() + "  Blatt " + (gross ? gross.cv.width : 0) + (L && L.t1 ? "\ndrehbereit " + Math.round(L.t1) + " ms nach Seitenstart" : "");
   }
   // rendere: Bildpunkte eines Blicks wie auf dem Bildschirm (Leinwand der Grafikkarte, dann einmal ausgelesen).
   // art "rahmen": nur das Fenster (190 x 190 mm) mit drucke/<id>.webp darunter; "blatt": das ganze Blatt mit drucke/blatt/<id>.webp.
