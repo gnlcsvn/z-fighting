@@ -571,7 +571,7 @@
   function rast(an) { if (EIN && !EIN.rueck) return; clearTimeout(RAST); if (an) { var I0 = EIN; RAST = setTimeout(function () { if (I0) waehle(I0); if (!zug && !gross && st.rahmen && !heim && !daheim()) zurueck(); }, 3000); } }
   var PROT = { t0: 0, z: [], n: {} };                                   // Messanzeige: was nach dem Beruehren wann geschieht (ms seit dem Beruehren)
   function prot(was, max) { if (!PROT.t0) return; PROT.n[was.split(" ")[0]] = (PROT.n[was.split(" ")[0]] || 0) + 1; if (PROT.n[was.split(" ")[0]] > (max || 1) || PROT.z.length > 16) return; PROT.z.push(Math.round(performance.now() - PROT.t0) + " " + was); }
-  function fasse(x, y) { if (/[?&]mess/.test(location.search)) { PROT.t0 = performance.now(); PROT.z = []; PROT.n = {}; prot("beruehrt"); } rast(false); heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
+  function fasse(x, y) { if (ANZ) { PROT.t0 = performance.now(); PROT.z = []; PROT.n = {}; prot("beruehrt"); } rast(false); heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
   function ziehe(x, y, k) {
     if (!zug) return;
     prot("zug");
@@ -784,7 +784,7 @@
   }
 
   // ---------------------------------------------------------------- Messanzeige (?mess) und Pruefhilfen
-  var ANZ = /[?&]mess/.test(location.search) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;   // Messanzeige: nur mit ?mess in der Adresse
+  var ANZ = /[?&]mess/.test(location.search) && /^(localhost|127\.0\.0\.1|192\.168\.)/.test(location.hostname) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;   // Messanzeige (?mess) nur lokal, nie auf der echten Website
   function anzeige(t, ms) {
     if (!ANZ.el) { ANZ.el = document.body.appendChild(document.createElement("div")); ANZ.el.style.cssText = "position:fixed;left:4px;bottom:4px;z-index:90;font:11px/1.3 ui-monospace,monospace;background:rgba(255,255,255,0.85);color:#000;padding:4px 6px;pointer-events:none;white-space:pre"; }
     if (ANZ.vor && t - ANZ.vor < 500) ANZ.ab.push(t - ANZ.vor); ANZ.ma.push(ms); ANZ.vor = t; if (ANZ.ab.length > 120) ANZ.ab.shift(); if (ANZ.ma.length > 120) ANZ.ma.shift();

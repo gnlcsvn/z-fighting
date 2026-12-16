@@ -14,7 +14,7 @@
        .then(function () { return self.registration.unregister(); })); });
    Ohne Service Worker (Safari privat, Fehler, abgeschaltet) funktioniert die Seite genau gleich, nur ohne diesen Cache. */
 "use strict";
-var STAND = "202612161036";                                         // baue_artefakt.py ersetzt dies bei jedem Bau
+var STAND = "202612161040";                                         // baue_artefakt.py ersetzt dies bei jedem Bau
 var NAME = "zf-" + STAND, BASIS = new URL(self.registration.scope).pathname;
 
 self.addEventListener("install", function () { self.skipWaiting(); });
