@@ -128,6 +128,7 @@
           if (L) { L.Sheim = S; if (!L.S) L.S = S; L.wB = true; L.netzMs = m.ms; vorbereite(L); }
           RH.blattOffen = false; Object.keys(lager).forEach(function (id) { rechenhelferBlatt(lager[id]); });
         } else {
+          prot("antwort Netz " + m.ms[0].toFixed(0) + " Striche " + m.ms[1].toFixed(0), 3);
           var I0 = INST[m.ich]; if (I0) I0.offen = false; else RH.offen = false;
           RH.ms = m.ms[1]; if (RH.gefragt) RH.verzug = performance.now() - RH.gefragt;
           if (L && I0) { I0.S = S; if (I0 === EIN) { L.S = S; schmutz = true; } else I0.schmutz = true; lauf(); }
@@ -151,6 +152,7 @@
     if (L.S && L.S.az === st.az && L.S.el === st.el) return;
     O.offen = true; RH.gefragt = performance.now();
     RH.w.postMessage({ typ: "striche", nr: L.d.nr, id: L.id, ein: { az: L.d.az, el: L.d.el, copy_rotated: L.d.kr }, az: st.az, el: st.el, ich: EIN ? EIN.nr : -1, ach: EIN ? EIN.ach : null });
+    prot("anfrage", 3);
   }
   function helferAn() { return RH.ok && !Z.ohneWorker; }
 
@@ -553,7 +555,7 @@
     }
     if (st.misch !== st.ziel && fertig(lager[st.id])) { var s = RUHE || st.ziel === 0 ? 1 : dt / 160;   /* zum Modell hin ohne Ueberblenden (beim Ziehen bliebe sonst das Foto als Schleier stehen), zum Foto zurueck weich: dort liegen beide gleich */ st.misch = st.ziel > st.misch ? Math.min(st.ziel, st.misch + s) : Math.max(st.ziel, st.misch - s); schmutz = true; tut = true; }
     fordere();
-    if (schmutz) { schmutz = false; var tm = performance.now(); male(); if (ANZ) anzeige(t, performance.now() - tm); tut = true; }
+    if (schmutz) { schmutz = false; var tm = performance.now(); male(); if (ANZ) { prot("malen " + (performance.now() - tm).toFixed(0) + " misch " + st.misch.toFixed(1), 5); anzeige(t, performance.now() - tm); } tut = true; }
     return tut;
   }
 
@@ -567,9 +569,12 @@
   // Ziehen (Rahmen und grosses Blatt): k = Bogenmass je CSS-Pixel
   var RAST = 0;                                                          // im Rahmen: 3 s nach der letzten Beruehrung dreht das Blatt von selbst zurueck (nicht im grossen Blatt)
   function rast(an) { if (EIN && !EIN.rueck) return; clearTimeout(RAST); if (an) { var I0 = EIN; RAST = setTimeout(function () { if (I0) waehle(I0); if (!zug && !gross && st.rahmen && !heim && !daheim()) zurueck(); }, 3000); } }
-  function fasse(x, y) { rast(false); heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
+  var PROT = { t0: 0, z: [], n: {} };                                   // Messanzeige: was nach dem Beruehren wann geschieht (ms seit dem Beruehren)
+  function prot(was, max) { if (!PROT.t0) return; PROT.n[was.split(" ")[0]] = (PROT.n[was.split(" ")[0]] || 0) + 1; if (PROT.n[was.split(" ")[0]] > (max || 1) || PROT.z.length > 16) return; PROT.z.push(Math.round(performance.now() - PROT.t0) + " " + was); }
+  function fasse(x, y) { if (/[?&]mess/.test(location.search)) { PROT.t0 = performance.now(); PROT.z = []; PROT.n = {}; prot("beruehrt"); } rast(false); heim = null; st.vx = st.vy = 0; zug = { x: x, y: y, az: st.az, el: st.el, lx: x, ly: y, lt: performance.now(), los: false }; }
   function ziehe(x, y, k) {
     if (!zug) return;
+    prot("zug");
     var L = lager[st.id];
     if (!fertig(L)) { ladestrich(true); zug.x = x; zug.y = y; zug.lx = x; zug.ly = y; return; }   // Daten fehlen: Foto bleibt, ab Bereitschaft dreht es von hier aus
     ladestrich(false);
@@ -779,15 +784,15 @@
   }
 
   // ---------------------------------------------------------------- Messanzeige (?mess) und Pruefhilfen
-  var ANZ = /[?&]mess/.test(location.search) && /^(localhost|127\.0\.0\.1|192\.168\.)/.test(location.hostname) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;   // Messanzeige nur lokal, nie auf der echten Website
+  var ANZ = /[?&]mess/.test(location.search) ? { el: null, ab: [], ma: [], vor: 0, zeig: 0 } : null;   // Messanzeige: nur mit ?mess in der Adresse
   function anzeige(t, ms) {
     if (!ANZ.el) { ANZ.el = document.body.appendChild(document.createElement("div")); ANZ.el.style.cssText = "position:fixed;left:4px;bottom:4px;z-index:90;font:11px/1.3 ui-monospace,monospace;background:rgba(255,255,255,0.85);color:#000;padding:4px 6px;pointer-events:none;white-space:pre"; }
     if (ANZ.vor && t - ANZ.vor < 500) ANZ.ab.push(t - ANZ.vor); ANZ.ma.push(ms); ANZ.vor = t; if (ANZ.ab.length > 120) ANZ.ab.shift(); if (ANZ.ma.length > 120) ANZ.ma.shift();
-    if (t - ANZ.zeig < 400) return; ANZ.zeig = t;
+    if (t - ANZ.zeig < 400 && PROT.z.length > 12) return; ANZ.zeig = t;
     function w(a) { if (!a.length) return "-"; var b = a.slice().sort(function (x, y) { return x - y; }), m = 0; a.forEach(function (v) { m += v; }); return (m / a.length).toFixed(1) + " / " + b[Math.floor(b.length * 0.95)].toFixed(1) + " / " + b[b.length - 1].toFixed(1); }
     var gi = GLP.info(), L = lager[st.id];
     ANZ.el.textContent = "Bildabstand " + w(ANZ.ab) + " ms\nMalen      " + w(ANZ.ma) + " ms\nHelfer " + (helferAn() ? "Worker" : "synchron" + (RH.fehler ? " (" + RH.fehler.slice(0, 40) + ")" : "")) + "  Proben " + (gi.gl ? "WebGL" : "Canvas") +
-      "\ndpr " + (window.devicePixelRatio || 1) + "  Rahmen " + rahmenBreite() + "  Blatt " + (gross ? gross.cv.width : 0) + (L && L.t1 ? "\ndrehbereit " + Math.round(L.t1) + " ms nach Seitenstart" : "");
+      "\ndpr " + (window.devicePixelRatio || 1) + "  Rahmen " + rahmenBreite() + "  Blatt " + (gross ? gross.cv.width : 0) + (L && L.t1 ? "\ndrehbereit " + Math.round(L.t1) + " ms nach Seitenstart" : "") + (PROT.z.length ? "\n" + PROT.z.join("\n") : "");
   }
   // rendere: Bildpunkte eines Blicks wie auf dem Bildschirm (Leinwand der Grafikkarte, dann einmal ausgelesen).
   // art "rahmen": nur das Fenster (190 x 190 mm) mit drucke/<id>.webp darunter; "blatt": das ganze Blatt mit drucke/blatt/<id>.webp.
